@@ -1,5 +1,5 @@
 .scenarios-trigger {
-  position: fixed; z-index: 4; top: max(8px, env(safe-area-inset-top)); right: max(9px, env(safe-area-inset-right));
+  position: fixed; z-index: 4; top: max(8px, var(--safe-top)); right: max(9px, var(--safe-right));
   min-height: 34px; padding: 5px 13px; font: 500 12px/1.3 var(--font-body); color: #eceef0;
   background: #17191dcf; border: 1px solid #70747c; border-radius: 20px;
 }

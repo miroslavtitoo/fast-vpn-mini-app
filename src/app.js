@@ -1,13 +1,13 @@
-import { mountBilling } from './billing.js?v=1d932a327e6b';
-import { plans, formatNumber } from './pricing.js?v=1d932a327e6b';
-import { mountProfile } from './profile.js?v=1d932a327e6b';
-import { renderSetup } from './setup.js?v=1d932a327e6b';
-import * as accountSource from './store.js?v=1d932a327e6b';
-import { config, applyPublicConfig } from './config.js?v=1d932a327e6b';
-import { acceptTerms, hasConsent, renderEntry } from './entry.js?v=1d932a327e6b';
-import { initTelegram, openExternalLink, setTelegramBack, telegramInitData } from './telegram.js?v=1d932a327e6b';
-import { createAmbient } from './ambient.js?v=1d932a327e6b';
-import { createHomeVideo } from './home-video.js?v=1d932a327e6b';
+import { mountBilling } from './billing.js?v=94bb5f548080';
+import { plans, formatNumber } from './pricing.js?v=94bb5f548080';
+import { mountProfile } from './profile.js?v=94bb5f548080';
+import { renderSetup } from './setup.js?v=94bb5f548080';
+import * as accountSource from './store.js?v=94bb5f548080';
+import { config, applyPublicConfig } from './config.js?v=94bb5f548080';
+import { acceptTerms, hasConsent, renderEntry } from './entry.js?v=94bb5f548080';
+import { initTelegram, openExternalLink, setTelegramBack, telegramInitData } from './telegram.js?v=94bb5f548080';
+import { createAmbient } from './ambient.js?v=94bb5f548080';
+import { createHomeVideo } from './home-video.js?v=94bb5f548080';
 
 const { api, guestAccount, isActive, scenarios } = accountSource;
 const shell = document.querySelector('#app');
@@ -262,6 +262,7 @@ function render(route, moveFocus = false) {
   if (!user) return;
   const switching = currentRoute && currentRoute !== route;
   currentRoute = route;
+  if (route !== 'home') delete shell.dataset.homeArrival;
   clearTimeout(refreshTimer);
   const accountId = user.id || 'guest';
   const now = Date.now();
@@ -445,11 +446,23 @@ function setAccount(data) {
   user = data.user.id ? { ...data.user, id: String(data.user.id) } : data.user;
 }
 
-function openAccount(data) {
+async function openAccount(data) {
   setAccount(data);
+  const route = routeFromUrl();
+  if (route === 'home' && shell.hasAttribute('data-entry')) {
+    const revision = accountRevision;
+    const art = subscriptionPhase(account.subscription) === 'active' ? 'speedometer' : 'renewal';
+    // Keep the entry visible until the still is decoded. A stalled resource
+    // falls back to the scene colours; the interactive screen always opens.
+    let timer;
+    await Promise.race([homeVideo.prepare(art), new Promise(resolve => { timer = setTimeout(resolve, 850); })]);
+    clearTimeout(timer);
+    if (revision !== accountRevision) return;
+    shell.dataset.homeArrival = '';
+  }
   delete shell.dataset.entry;
   navigation.hidden = false;
-  render(routeFromUrl(), true);
+  render(route, true);
 }
 
 async function refreshAccount() {
@@ -513,9 +526,11 @@ function showSignIn(message = '') {
   view.removeAttribute('aria-busy');
   view.scrollTop = 0;
   shell.dataset.entry = 'true';
+  delete shell.dataset.homeArrival;
   shell.dataset.scene = 'metal';
   navigation.hidden = backButton.hidden = true;
   homeVideo.setScene(null);
+  homeVideo.prepare('renewal');
   ambient.setActive(true);
   setTelegramBack(false);
   document.title = 'Вход · FAST VPN';

@@ -1,7 +1,7 @@
 // This module replaces the network account adapter only in the static build.
-import { installMenu } from './scenarios.js?v=1d932a327e6b';
-import { plans, planPrice } from '../src/pricing.js?v=1d932a327e6b';
-export { getPreferredMethod, mountPreviewMethods } from './methods.js?v=1d932a327e6b';
+import { installMenu } from './scenarios.js?v=94bb5f548080';
+import { plans, planPrice } from '../src/pricing.js?v=94bb5f548080';
+export { getPreferredMethod, mountPreviewMethods } from './methods.js?v=94bb5f548080';
 
 const day = 86400000;
 const initial = new URLSearchParams(location.search);

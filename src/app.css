@@ -43,12 +43,11 @@
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Inter UI", system-ui, sans-serif;
   --font-caption: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Inter UI Text", "Inter UI", system-ui, sans-serif;
   --body-weight: 400;
-  /* Only the part of a notch or Telegram control overlapping the frame
-     needs a second inset. The surrounding letterbox already clears the rest. */
-  --safe-top: max(0px, calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)) - var(--frame-top)));
-  --safe-bottom: max(0px, calc(max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px)) - var(--frame-top)));
-  --safe-left: max(0px, calc(max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px) + var(--tg-content-safe-area-inset-left, 0px)) - var(--frame-side)));
-  --safe-right: max(0px, calc(max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px) + var(--tg-content-safe-area-inset-right, 0px)) - var(--frame-side)));
+  --safe-top: max(0px, calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, var(--fullscreen-controls-top, 0px)) - var(--frame-top)));
+  --safe-bottom: max(0px, calc(max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)) + var(--tg-content-safe-area-inset-bottom, 0px) - var(--frame-top)));
+  --safe-left: max(0px, calc(max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px)) + var(--tg-content-safe-area-inset-left, 0px) - var(--frame-side)));
+  --safe-right: max(0px, calc(max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px)) + var(--tg-content-safe-area-inset-right, 0px) - var(--frame-side)));
+  --scene-duration: 260ms;
   --nav-base: max(var(--safe-bottom), clamp(10px, calc(var(--frame-height) * .0352), 30px));
   --nav-height: 68px;
   --nav-gap: clamp(8px, calc(var(--frame-height) * .0212), 18px);
@@ -62,6 +61,12 @@
 @supports (height: 100dvh) {
   :root { --window-height: 100dvh; }
 }
+/* The artwork extends beneath the native controls. Only interactive content is inset. */
+@media (max-width: 700px) and (orientation: portrait), (pointer: coarse) and (max-height: 600px) and (orientation: landscape) {
+  :root { --frame-height: var(--available-height); --frame-width: 100vw; }
+}
+:root[data-mobile-webview] { --frame-height: var(--available-height); --frame-width: 100vw; }
+:root[data-mobile-webview][data-fullscreen] { --fullscreen-controls-top: 44px; }
 * { box-sizing: border-box; }
 html, body { height: 100%; overflow: hidden; }
 body { margin: 0; height: var(--available-height); display: grid; place-items: center; }
@@ -112,25 +117,30 @@ button:active:not(:disabled), a:active { transform: scale(.98); filter: brightne
   background-size: cover;
   background-repeat: no-repeat;
 }
-.home-art { background-color: #080808; background-image: var(--first-frame, none); }
+.home-art { background-color: #080808; background-image: var(--first-frame, none), var(--scene-fallback, none); }
 .home-art[data-artwork="speedometer"] {
+  --scene-fallback: radial-gradient(ellipse at 38% 44%, #7a2916, #261111 38%, #090707 67%);
   --first-frame: url("../assets/speedometer-start.webp");
   --last-frame: url("../assets/speedometer-end.webp");
 }
 .home-art[data-artwork="renewal"] {
+  --scene-fallback: radial-gradient(ellipse at 33% 40%, #ac93cc, transparent 47%), linear-gradient(160deg, #ac0b2a, #9b1e6a 30%, #263cb1 60%, #03051c 95%);
   --first-frame: url("../assets/renewal-start.webp");
   --last-frame: url("../assets/renewal-end.webp");
 }
-.home-art[data-playback]::before { content: ""; background-image: var(--last-frame); opacity: 0; }
+.home-art[data-playback]::before { content: ""; z-index: 1; background-image: var(--last-frame); opacity: 0; }
+.home-art[data-playback="starting"]::before { background-image: var(--first-frame), var(--scene-fallback); opacity: 1; }
 .home-art[data-playback="finished"]::before { opacity: 1; }
-#home-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; }
-.home-art[data-playback="playing"] #home-video { opacity: 1; }
+#home-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.home-art { isolation: isolate; }
 .ambient-surface {
   opacity: 0;
   background-color: #333a3f;
   background-image: url("../assets/metal.webp");
-  transition: opacity 380ms cubic-bezier(.25,.68,.27,1);
+  transition: opacity var(--scene-duration) cubic-bezier(.25,.68,.27,1);
 }
+.app[data-home-arrival] :is(#view, #navigation) { animation: home-arrival var(--scene-duration) cubic-bezier(.25,.68,.27,1); }
+@keyframes home-arrival { from { opacity: 0; } to { opacity: 1; } }
 .app[data-scene="metal"] .ambient-surface { opacity: 1; }
 #ambient { width: 100%; height: 100%; display: block; }
 .ambient-drift, .ambient-ripple { position: absolute; pointer-events: none; }
