@@ -1,0 +1,21 @@
+.scenarios-trigger {
+  position: fixed; z-index: 4; top: max(8px, env(safe-area-inset-top)); right: max(9px, env(safe-area-inset-right));
+  min-height: 34px; padding: 5px 13px; font: 500 12px/1.3 var(--font-body); color: #eceef0;
+  background: #17191dcf; border: 1px solid #70747c; border-radius: 20px;
+}
+#scenarios {
+  width: min(340px, calc(100vw - 28px)); max-height: 90dvh; overflow-y: auto;
+  padding: 20px; border: 1px solid #4d5059; border-radius: 18px; background: #1a1b20; color: #f7f7f8;
+  font: 400 15px/1.42 var(--font-body); box-shadow: 0 16px 70px #0006;
+}
+#scenarios::backdrop { background: #090a0dba; }
+#scenarios form, #scenarios label { display: grid; gap: 7px; }
+#scenarios form { gap: 15px; }
+#scenarios header { display: flex; align-items: center; justify-content: space-between; }
+#scenarios h2, #scenarios p { margin: 0; }
+#scenarios h2 { font: 600 22px/1.2 var(--font-body); }
+#scenarios label { font-weight: 500; }
+#scenarios select { width: 100%; min-height: 44px; padding: 8px; border: 1px solid #62656e; border-radius: 9px; background: #111216; font-size: 16px; }
+#scenarios p { color: #c7c9d0; font-size: 13px; }
+#scenarios .scenarios-close { width: 36px; height: 36px; color: #f8f8f8; background: #303238; border: 0; border-radius: 50%; font-size: 20px; }
+#scenarios .scenarios-apply { min-height: 44px; border-radius: 12px; color: #242424; background: #faf6f3; font-weight: 600; border: 0; }

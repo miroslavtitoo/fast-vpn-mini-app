@@ -1,0 +1,20 @@
+.app[data-entry] { grid-template-rows: minmax(0, 1fr); }
+.entry-screen {
+  min-height: 100%; padding: max(calc(var(--safe-top) + 32px), 13cqh) 20px max(calc(var(--safe-bottom) + 16px), 6cqh);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 48px; text-align: center;
+}
+.entry-screen h1 { margin: 28px 0 6px; font: italic 500 clamp(20px, 7.63cqw, 30px)/1.2 var(--font-display); letter-spacing: -.03em; text-transform: uppercase; }
+.entry-intro { max-width: 32ch; margin: 0 auto; font-size: 14px; line-height: 1.3; letter-spacing: -.03em; color: #e2e4e6; }
+.entry-form { display: grid; gap: 12px; }
+.entry-feedback { color: #fff; font-size: 14px; line-height: 1.35; margin: 0; padding: 5px 10px; background: #1d232ca8; border-radius: 12px; }
+.entry-feedback:empty { display: none; }
+.entry-guest { justify-self: center; border: 0; padding: 8px 14px; min-height: 40px; background: transparent; color: #171d21; font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
+.entry-agreement { display: flex; justify-content: center; align-items: center; justify-self: center; gap: 10px; min-height: 44px; max-width: 100%; padding: 4px 14px; border-radius: 22px; background: #1013169c; font-size: 14px; }
+.entry-agreement input { width: 20px; height: 20px; margin: 0; accent-color: #e6fff2; }
+.entry-terms-link :is(a,button) { font: inherit; color: inherit; background: none; border: 0; padding: 5px 0; text-decoration: underline; text-underline-offset: 3px; }
+.entry-submit { display: grid; place-items: center; width: 100%; min-height: 58px; border-radius: 32px; padding: 12px; text-decoration: none; text-transform: uppercase; font: italic 500 clamp(13px,3.8cqw,16px)/1.2 var(--font-display); letter-spacing: -.03em; }
+.entry-submit:disabled { opacity: .48; }
+.entry-terms { text-align: left; }
+.entry-terms h2 { font-size: 20px; margin-top: 0; }
+.entry-terms p { font-size: 15px; line-height: 1.45; }
+.account-avatar.account-initials { display: grid; place-items: center; color: #f1f1f1; background: radial-gradient(ellipse at 30% 20%, #727d86, #37414b 72%); font: 500 clamp(20px,7cqw,32px)/1 var(--font-body); }

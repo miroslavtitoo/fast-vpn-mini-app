@@ -1,0 +1,9 @@
+.promo-screen { padding-top: max(calc(var(--safe-top) + 52px), min(13cqh, 104px)); }
+.promo-form { display: grid; align-content: end; gap: 12px; flex: 1; padding-block: 20px 4px; }
+.promo-field { display: grid; gap: 10px; text-align: left; padding: 18px; border-radius: 24px; }
+.promo-field span { font-size: 14px; }
+.promo-field input { width: 100%; min-height: 48px; color: white; border-radius: 12px; padding: 8px 12px; border: 1px solid #ffffff3b; background: #10131685; }
+.promo-field input::placeholder { color: #d3d5d5; }
+.promo-feedback { margin: 0; color: #f9f9f9; background: #252a30c7; padding: 9px 14px; border-radius: 12px; font-size: 14px; }
+.promo-feedback:empty { display: none; }
+.home-promo { background: #101214a6; color: #fff; padding: 8px 14px; border: 1px solid #ffffff48; border-radius: 18px; margin: 10px auto 0; font-size: 14px; }
