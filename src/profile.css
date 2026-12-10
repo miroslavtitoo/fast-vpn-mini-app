@@ -27,7 +27,7 @@
   font-family: var(--font-display, system-ui, sans-serif);
   font-style: italic;
   font-weight: 500;
-  letter-spacing: -.03em;
+  letter-spacing: var(--display-label-tracking);
   text-transform: uppercase;
 }
 .account-title {
@@ -48,6 +48,7 @@
   display: block;
   margin-bottom: clamp(16px, 3.52cqh, 30px);
 }
+.account-screen--profile .account-header { margin-inline: -4px; }
 .account-id {
   position: relative;
   min-height: 44px;
@@ -123,7 +124,7 @@
   font-weight: var(--body-weight);
   line-height: 1.2;
   text-transform: none;
-  letter-spacing: -.03em;
+  letter-spacing: var(--caption-tracking);
 }
 .account-actions {
   display: grid;
@@ -247,7 +248,7 @@ html[data-telegram="true"] .account-back { display: none; }
 .account-stat { display: block; font-size: 32px; margin-top: 8px; }
 .account-payments { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .account-payment { display: flex; gap: 10px; align-items: center; justify-content: space-between; min-height: 72px; padding: 16px; }
-.account-payment > strong { flex: none; font: italic 500 16px/1.2 var(--font-display); letter-spacing: -.03em; }
+.account-payment > strong { flex: none; font: italic 500 16px/1.2 var(--font-display); letter-spacing: var(--display-label-tracking); }
 .account-payment__info { display: grid; gap: 5px; }
 .account-payment small { color: rgb(255 255 255 / 74%); font-size: 12px; }
 .account-question summary {

@@ -45,7 +45,9 @@
   --body-weight: 400;
   --section-size: clamp(20px, 7.64cqw, 30px);
   --section-leading: 1.2;
-  --section-tracking: -.03em;
+  --section-tracking: .025em;
+  --display-label-tracking: .035em;
+  --caption-tracking: -.01em;
   --caption-size: 14px;
   --caption-gap: 10px;
   --section-anchor: max(calc(var(--safe-top) + 12px), calc(43cqh - 42px));
@@ -192,7 +194,7 @@ button:active:not(:disabled), a:active { transform: scale(.98); filter: brightne
 }
 .light-button { background: #fbf4f1; border: 0; color: #303031; box-shadow: 0 1px 1px #ffffff32; }
 .home-tagline, .home-date, .home-price, .setup-description, .account-subtitle, .account-id,
-.account-tile__label, .billing-heading p { letter-spacing: -.03em; }
+.account-tile__label, .billing-heading p { letter-spacing: var(--caption-tracking); }
 .home-screen {
   min-height: 100%;
   display: flex;
@@ -205,7 +207,7 @@ button:active:not(:disabled), a:active { transform: scale(.98); filter: brightne
 .home-tagline, .home-date { margin: 9px auto 0; font-size: 14px; line-height: 1.2; font-weight: var(--body-weight); color: #ffffffcf; }
 .home-tagline, .home-date { font-family: var(--font-caption); }
 .home-middle { flex: 1 0 56px; display: grid; align-content: center; justify-items: center; }
-.home-status { margin: 0; font: italic 500 14px/1.2 var(--font-display); letter-spacing: -.03em; text-transform: uppercase; }
+.home-status { margin: 0; font: italic 500 14px/1.2 var(--font-display); letter-spacing: var(--display-label-tracking); text-transform: uppercase; }
 .home-middle > * { position: relative; top: -4px; }
 .home-actions { display: grid; gap: 5px; }
 .home-button {
@@ -213,7 +215,7 @@ button:active:not(:disabled), a:active { transform: scale(.98); filter: brightne
   width: 100%; min-height: 60px; padding: 10px clamp(14px, 6cqw, 24px);
   border-radius: 32px; text-align: left; text-decoration: none;
 }
-.home-button > strong { font: italic 500 clamp(12px, 3.6cqw, 14px)/1.2 var(--font-display); letter-spacing: -.03em; text-transform: uppercase; }
+.home-button > strong { font: italic 500 clamp(12px, 3.6cqw, 14px)/1.2 var(--font-display); letter-spacing: var(--display-label-tracking); text-transform: uppercase; }
 .home-button > img { width: 22px; height: 22px; flex: none; transition: transform 170ms ease-out; }
 .home-button:active > img { transform: translate(1px, -1px) scale(.97); }
 .home-price { font-size: 14px; font-weight: 600; white-space: nowrap; color: #686464; }

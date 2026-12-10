@@ -1,13 +1,13 @@
-import { mountBilling } from './billing.js?v=ca39f8ea68ed';
-import { plans, formatNumber } from './pricing.js?v=ca39f8ea68ed';
-import { mountProfile } from './profile.js?v=ca39f8ea68ed';
-import { renderSetup } from './setup.js?v=ca39f8ea68ed';
-import * as accountSource from './store.js?v=ca39f8ea68ed';
-import { config, applyPublicConfig } from './config.js?v=ca39f8ea68ed';
-import { acceptTerms, hasConsent, renderEntry } from './entry.js?v=ca39f8ea68ed';
-import { initTelegram, openExternalLink, setTelegramBack, telegramInitData } from './telegram.js?v=ca39f8ea68ed';
-import { createAmbient } from './ambient.js?v=ca39f8ea68ed';
-import { createHomeVideo } from './home-video.js?v=ca39f8ea68ed';
+import { mountBilling } from './billing.js?v=8b648beac75a';
+import { plans, formatNumber } from './pricing.js?v=8b648beac75a';
+import { mountProfile } from './profile.js?v=8b648beac75a';
+import { renderSetup } from './setup.js?v=8b648beac75a';
+import * as accountSource from './store.js?v=8b648beac75a';
+import { config, applyPublicConfig } from './config.js?v=8b648beac75a';
+import { acceptTerms, hasConsent, renderEntry } from './entry.js?v=8b648beac75a';
+import { initTelegram, openExternalLink, setTelegramBack, telegramInitData } from './telegram.js?v=8b648beac75a';
+import { createAmbient } from './ambient.js?v=8b648beac75a';
+import { createHomeVideo } from './home-video.js?v=8b648beac75a';
 
 const { api, isActive, scenarios } = accountSource;
 const shell = document.querySelector('#app');

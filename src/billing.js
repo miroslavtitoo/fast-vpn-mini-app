@@ -1,4 +1,4 @@
-import { plans, planPrice, monthsLabel, devicesLabel, formatNumber } from './pricing.js?v=ca39f8ea68ed';
+import { plans, planPrice, monthsLabel, devicesLabel, formatNumber } from './pricing.js?v=8b648beac75a';
 
 const paymentMethods = { card: 'Банковская карта', sbp: 'СБП', crypto: 'Криптовалюта' };
 

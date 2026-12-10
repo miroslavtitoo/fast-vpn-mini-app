@@ -1,4 +1,4 @@
-import { applyViewport, launchViewport, setMobilePlatform } from './viewport.js?v=ca39f8ea68ed';
+import { applyViewport, launchViewport, setMobilePlatform } from './viewport.js?v=8b648beac75a';
 
 // This key only separates local prototype data. The server verifies identity independently.
 export let previewScope = 'browser';

@@ -56,7 +56,7 @@
   font-family: var(--font-display, system-ui, sans-serif);
   font-style: italic;
   font-weight: 500;
-  letter-spacing: -.03em;
+  letter-spacing: var(--display-label-tracking);
   text-transform: uppercase;
 }
 .billing-display {
@@ -189,7 +189,7 @@
   font-size: 14px;
   font-weight: var(--body-weight);
   line-height: 1.2;
-  letter-spacing: -.03em;
+  letter-spacing: var(--caption-tracking);
 }
 .billing-plan .billing-period { margin-bottom: auto; }
 .billing-plan .billing-price {
@@ -431,7 +431,7 @@
 .billing-confirm-inner { padding: 28px clamp(18px, 5cqw, 26px) 14px; }
 .billing-confirm h2 {
   font: italic 500 20px/1.2 var(--font-display, system-ui, sans-serif);
-  letter-spacing: -.03em;
+  letter-spacing: var(--section-tracking);
   text-transform: uppercase;
   margin: 0;
 }

@@ -1,8 +1,8 @@
 // This module replaces the network account adapter only in the static build.
-import { installMenu } from './scenarios.js?v=ca39f8ea68ed';
-import { previewScope } from './telegram.js?v=ca39f8ea68ed';
-import { plans, planPrice } from '../src/pricing.js?v=ca39f8ea68ed';
-export { getPreferredMethod, mountPreviewMethods } from './methods.js?v=ca39f8ea68ed';
+import { installMenu } from './scenarios.js?v=8b648beac75a';
+import { previewScope } from './telegram.js?v=8b648beac75a';
+import { plans, planPrice } from '../src/pricing.js?v=8b648beac75a';
+export { getPreferredMethod, mountPreviewMethods } from './methods.js?v=8b648beac75a';
 
 const day = 86400000;
 const initial = new URLSearchParams(location.search);
