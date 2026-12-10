@@ -1,4 +1,4 @@
-import { config } from './config.js';
+import { config } from './config.js?v=1d932a327e6b';
 
 const consentKey = user => 'fast-vpn:terms:v2:' + user.id;
 const edition = () => config.offerVersion + '|' + config.offerUrl;

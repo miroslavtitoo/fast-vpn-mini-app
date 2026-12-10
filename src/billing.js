@@ -1,24 +1,6 @@
-const plans = [
-  { months: 1, amount: 299 },
-  { months: 3, amount: 759 },
-  { months: 6, amount: 1399 },
-  { months: 12, amount: 2599 }
-];
+import { plans, planPrice, monthsLabel, devicesLabel, formatNumber } from './pricing.js?v=1d932a327e6b';
 
-const formatNumber = new Intl.NumberFormat('ru-RU');
-
-function monthsLabel(months) {
-  return months === 1 ? '1 месяц' : months === 3 ? '3 месяца' : months + ' месяцев';
-}
-
-function devicesLabel(count) {
-  return count + (count === 1 ? ' устройство' : count < 5 ? ' устройства' : ' устройств');
-}
-
-// Each base plan covers up to three devices. Additional devices cost 99 ₽ per month.
-function planPrice(plan, devices) {
-  return plan.amount + Math.max(0, devices - 3) * 99 * plan.months;
-}
+const paymentMethods = { card: 'Банковская карта', sbp: 'СБП', crypto: 'Криптовалюта' };
 
 function showPlan(screen, plan, devices, ctx) {
   const dialog = document.createElement('dialog');
@@ -31,12 +13,14 @@ function showPlan(screen, plan, devices, ctx) {
     <div><dt>Стоимость</dt><dd>${formatNumber.format(planPrice(plan, devices))} ₽</dd></div></dl>
     <p>Сейчас подписку можно активировать промокодом. Срок и количество устройств указаны в условиях вашего кода.</p>
     <button class="billing-btn light-button" type="button" data-redeem>Ввести промокод</button>
+    <button class="billing-dismiss" type="button" data-help>Помощь с подключением</button>
     <button class="billing-dismiss" type="button" data-dismiss>Вернуться к тарифам</button>
   </div>`;
   screen.append(dialog);
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
   dialog.querySelector('[data-dismiss]').onclick = () => dialog.close();
   dialog.querySelector('[data-redeem]').onclick = () => { dialog.close(); ctx.go('promo'); };
+  dialog.querySelector('[data-help]').onclick = () => { dialog.close(); ctx.go('support'); };
   dialog.showModal();
 }
 
@@ -109,11 +93,138 @@ function purchaseView(screen, state, ctx) {
   cards.forEach((card, i) => {
     card.onclick = () => { state.months = plans[i].months; refresh(); };
   });
-  pay.onclick = () => showPlan(screen, plans.find(plan => plan.months === state.months), state.devices, ctx);
+  pay.onclick = () => {
+    if (ctx.checkout) {
+      if (state.attempt?.completed) state.attempt = null;
+      ctx.go('purchase/method');
+    } else {
+      showPlan(screen, plans.find(plan => plan.months === state.months), state.devices, ctx);
+    }
+  };
   refresh();
 }
 
 const selections = new Map();
+
+function selectedOrder(state) {
+  const plan = plans.find(item => item.months === state.months);
+  return { months: plan.months, devices: state.devices, amount: planPrice(plan, state.devices), method: state.method };
+}
+
+function orderSummary(order, includeMethod) {
+  const summary = document.createElement('dl');
+  summary.className = 'checkout-summary glass';
+  summary.id = 'checkout-summary';
+  const rows = [['Срок подписки', monthsLabel(order.months)], ['Устройства', devicesLabel(order.devices)]];
+  if (includeMethod) rows.push(['Способ оплаты', paymentMethods[order.method] || '—']);
+  rows.push(['Итого по тарифу', formatNumber.format(order.amount) + ' ₽']);
+  for (const [label, value] of rows) {
+    const row = document.createElement('div'), term = document.createElement('dt'), description = document.createElement('dd');
+    term.textContent = label;
+    description.textContent = value;
+    row.append(term, description);
+    summary.append(row);
+  }
+  return summary;
+}
+
+function checkoutScreen(screen, title, caption) {
+  screen.classList.add('billing-checkout');
+  screen.innerHTML = '<header class="billing-heading"><h1 class="billing-title"></h1><p></p></header><div class="checkout-body"></div><footer class="billing-footer checkout-actions"></footer>';
+  screen.querySelector('h1').textContent = title;
+  screen.querySelector('.billing-heading p').textContent = caption;
+}
+
+function checkoutMethod(screen, state, ctx) {
+  checkoutScreen(screen, 'Способ оплаты', 'Выберите способ для оформления подписки');
+  const body = screen.querySelector('.checkout-body');
+  body.append(orderSummary(selectedOrder(state), false));
+  const tabs = document.createElement('div');
+  tabs.className = 'billing-tabs glass';
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', 'Способ оплаты');
+  for (const [method, label] of [['card', 'Карта'], ['sbp', 'СБП'], ['crypto', 'Crypto']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.method = method;
+    button.textContent = label;
+    button.setAttribute('aria-label', paymentMethods[method]);
+    button.onclick = () => {
+      state.method = method;
+      state.methodChosen = true;
+      update();
+    };
+    tabs.append(button);
+  }
+  function update() {
+    tabs.dataset.active = state.method;
+    for (const button of tabs.children) button.setAttribute('aria-pressed', String(button.dataset.method === state.method));
+  }
+  update();
+  body.append(tabs);
+  const actions = screen.querySelector('footer');
+  actions.innerHTML = '<button type="button" class="billing-btn billing-light light-button" data-next><strong class="billing-display">Продолжить</strong><span aria-hidden="true">→</span></button><button type="button" class="billing-dismiss" data-redeem>Ввести промокод</button>';
+  actions.querySelector('[data-next]').onclick = () => ctx.go('purchase/confirm');
+  actions.querySelector('[data-redeem]').onclick = () => ctx.go('promo');
+}
+
+function checkoutConfirm(screen, state, ctx) {
+  checkoutScreen(screen, 'Подтверждение', 'Проверьте параметры подписки');
+  const order = selectedOrder(state);
+  const signature = [order.months, order.devices, order.amount, order.method].join('/');
+  if (state.attempt?.signature !== signature) {
+    const requestId = globalThis.crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+    state.attempt = { signature, requestId, pending: false, completed: false };
+  }
+  const attempt = state.attempt;
+  const body = screen.querySelector('.checkout-body');
+  body.append(orderSummary(order, true));
+  const notice = document.createElement('p');
+  notice.className = 'checkout-notice';
+  notice.textContent = 'Деньги не списываются. Заказ появится в истории этого макета.';
+  body.append(notice);
+  const actions = screen.querySelector('footer');
+  actions.innerHTML = '<p class="checkout-error" role="alert"></p><button class="billing-btn billing-light light-button" type="button" data-confirm><strong class="billing-display">Подтвердить</strong><span aria-hidden="true">→</span></button><button class="billing-dismiss" type="button" data-cancel>Отмена</button>';
+  const confirm = actions.querySelector('[data-confirm]'), cancel = actions.querySelector('[data-cancel]');
+  cancel.onclick = () => ctx.go('purchase');
+  confirm.onclick = async () => {
+    if (attempt.pending) return;
+    if (attempt.completed) { ctx.replace('purchase/success'); return; }
+    attempt.pending = confirm.disabled = cancel.disabled = true;
+    const feedback = actions.querySelector('.checkout-error');
+    feedback.textContent = '';
+    confirm.setAttribute('aria-busy', 'true');
+    try {
+      await ctx.checkout({ ...order, requestId: attempt.requestId });
+      attempt.completed = true;
+      if (screen.isConnected && !screen.closest('[inert]')) ctx.replace('purchase/success');
+    } catch (error) {
+      feedback.textContent = error?.message || 'Не удалось оформить подписку. Попробуйте ещё раз.';
+    } finally {
+      attempt.pending = confirm.disabled = cancel.disabled = false;
+      confirm.removeAttribute('aria-busy');
+    }
+  };
+}
+
+function checkoutResult(screen, ctx) {
+  const order = ctx.lastOrder ?? ctx.state.payments?.[0];
+  if (!order) {
+    checkoutScreen(screen, 'Оформление подписки', 'В этом профиле пока нет оформленного заказа.');
+    const actions = screen.querySelector('footer');
+    actions.innerHTML = '<button type="button" class="billing-btn billing-light light-button" data-choose><strong class="billing-display">Выбрать тариф</strong><span aria-hidden="true">→</span></button>';
+    actions.querySelector('[data-choose]').onclick = () => ctx.replace('purchase');
+    return;
+  }
+  checkoutScreen(screen, 'Подписка оформлена', 'Срок подписки обновлён в профиле. Деньги не списаны.');
+  const body = screen.querySelector('.checkout-body');
+  body.dataset.orderResult = '';
+  body.append(orderSummary(order, true));
+  const actions = screen.querySelector('footer');
+  actions.innerHTML = '<button class="billing-btn billing-light light-button" type="button" data-home><strong class="billing-display">На главную</strong><span aria-hidden="true">→</span></button><button class="billing-btn glass" type="button" data-profile><strong class="billing-display">В профиль</strong><span aria-hidden="true">→</span></button>';
+  actions.querySelector('[data-home]').onclick = () => ctx.replace('home');
+  actions.querySelector('[data-profile]').onclick = () => ctx.go('profile');
+}
 
 function promoView(screen, ctx) {
   screen.classList.add('account-screen', 'account-detail', 'promo-screen');
@@ -159,10 +270,18 @@ function methodsView(screen, ctx, showAvailable) {
 
 export function mountBilling(container, route, ctx) {
   const screen = document.createElement('section');
-  screen.className = 'billing-screen billing-' + route;
+  screen.className = 'billing-screen billing-' + route.replace('/', '-');
   container.replaceChildren(screen);
   if (route === 'promo') { promoView(screen, ctx); return; }
-  if (route !== 'purchase') { methodsView(screen, ctx, route === 'add-method'); return; }
-  if (!selections.has(ctx.accountId)) selections.set(ctx.accountId, { devices: 3, months: 6 });
-  purchaseView(screen, selections.get(ctx.accountId), ctx);
+  if (route === 'methods' || route === 'add-method') { methodsView(screen, ctx, route === 'add-method'); return; }
+  if (!selections.has(ctx.accountId)) selections.set(ctx.accountId, { devices: 3, months: ctx.checkout ? 1 : 6 });
+  const state = selections.get(ctx.accountId);
+  const preferred = Object.hasOwn(paymentMethods, ctx.preferredPaymentMethod) ? ctx.preferredPaymentMethod : 'card';
+  if (!state.methodChosen || state.lastPreferred !== preferred) state.method = preferred;
+  state.lastPreferred = preferred;
+  if (ctx.checkout && route === 'purchase/method') { checkoutMethod(screen, state, ctx); return; }
+  if (ctx.checkout && route === 'purchase/confirm') { checkoutConfirm(screen, state, ctx); return; }
+  if (ctx.checkout && route === 'purchase/success') { checkoutResult(screen, ctx); return; }
+  screen.classList.add('billing-purchase');
+  purchaseView(screen, state, ctx);
 }

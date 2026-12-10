@@ -1,5 +1,5 @@
 const sessionStorage = { getItem() { return null; }, setItem() {} };
-import { config } from './config.js';
+import { config } from './config.js?v=1d932a327e6b';
 
 const svgPaths = {
   copy: '<path d="M5 3h12v2H7v13H5z"/><path d="M9 7h12v14H9z"/>',
@@ -166,7 +166,11 @@ function showHistory(screen, ctx) {
   for (const payment of sorted) {
     const row = el('li', 'account-payment glass');
     const info = el('div', 'account-payment__info');
-    info.append(el('strong', '', 'Подписка FAST'), el('small', '', [readableDate(payment.createdAt), payment.months + ' мес.', payment.devices + ' устр.'].filter(Boolean).join(' · ')));
+    const details = [readableDate(payment.createdAt), payment.months + ' мес.', payment.devices + ' устр.'];
+    const methodName = { card: 'Карта', sbp: 'СБП', crypto: 'Криптовалюта' }[payment.method];
+    if (methodName) details.push(methodName);
+    if (payment.kind === 'preview') details.push('Без списания');
+    info.append(el('strong', '', 'Подписка FAST'), el('small', '', details.filter(Boolean).join(' · ')));
     row.append(info, el('strong', '', new Intl.NumberFormat('ru-RU').format(payment.amount) + ' ₽'));
     list.append(row);
   }

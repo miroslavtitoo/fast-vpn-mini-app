@@ -1,12 +1,13 @@
-import { mountBilling } from './billing.js';
-import { mountProfile } from './profile.js';
-import { renderSetup } from './setup.js';
-import * as accountSource from './store.js';
-import { config, applyPublicConfig } from './config.js';
-import { acceptTerms, hasConsent, renderEntry } from './entry.js';
-import { initTelegram, openExternalLink, setTelegramBack, telegramInitData } from './telegram.js';
-import { createAmbient } from './ambient.js';
-import { createHomeVideo } from './home-video.js';
+import { mountBilling } from './billing.js?v=1d932a327e6b';
+import { plans, formatNumber } from './pricing.js?v=1d932a327e6b';
+import { mountProfile } from './profile.js?v=1d932a327e6b';
+import { renderSetup } from './setup.js?v=1d932a327e6b';
+import * as accountSource from './store.js?v=1d932a327e6b';
+import { config, applyPublicConfig } from './config.js?v=1d932a327e6b';
+import { acceptTerms, hasConsent, renderEntry } from './entry.js?v=1d932a327e6b';
+import { initTelegram, openExternalLink, setTelegramBack, telegramInitData } from './telegram.js?v=1d932a327e6b';
+import { createAmbient } from './ambient.js?v=1d932a327e6b';
+import { createHomeVideo } from './home-video.js?v=1d932a327e6b';
 
 const { api, guestAccount, isActive, scenarios } = accountSource;
 const shell = document.querySelector('#app');
@@ -29,13 +30,14 @@ const tabs = [
 ];
 const parents = {
   home: '', setup: 'home', profile: 'home', support: 'home', purchase: 'home', promo: 'purchase',
+  'purchase/method': 'purchase', 'purchase/confirm': 'purchase/method', 'purchase/success': 'home',
   'setup/devices': 'support', 'guide/1': 'setup', 'guide/2': 'guide/1',
   'guide/3': 'guide/2', 'guide/4': 'guide/3', methods: 'profile',
   'add-method': 'methods', history: 'profile', referral: 'profile',
   'browser-account': 'profile', faq: 'support', 'support-chat': 'support',
 };
 const tabRoutes = new Set(tabs.map(tab => tab[0]));
-const billingRoutes = new Set(['purchase', 'methods', 'add-method', 'promo']);
+const billingRoutes = new Set(['purchase', 'purchase/method', 'purchase/confirm', 'purchase/success', 'methods', 'add-method', 'promo']);
 const detailRoutes = new Set(['history', 'referral', 'browser-account', 'faq', 'support-chat']);
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
@@ -143,7 +145,7 @@ async function copy(value, message = 'Скопировано') {
 
 function activeTab(route) {
   if (tabRoutes.has(route)) return route;
-  if (route === 'purchase' || route === 'promo' || route.startsWith('guide/') || route === 'setup/devices') return 'setup';
+  if (route === 'purchase' || route.startsWith('purchase/') || route === 'promo' || route.startsWith('guide/') || route === 'setup/devices') return 'setup';
   return ['support-chat', 'faq'].includes(route) ? 'support' : 'profile';
 }
 
@@ -176,7 +178,7 @@ function renderHome(subscription, expiring) {
       <a class="home-button glass" data-connect><strong>Подключиться к VPN</strong>
         <img src="./assets/connection.svg" width="22" height="22" alt="">
       </a>
-      <button class="home-button light-button" type="button" data-go="purchase"><strong>${subscription ? 'Продлить подписку' : 'Оплатить подписку'}</strong><span class="home-price">от 299₽</span></button>
+      <button class="home-button light-button" type="button" data-go="purchase"><strong>${subscription ? 'Продлить подписку' : 'Оплатить подписку'}</strong><span class="home-price">от ${formatNumber.format(plans[0].amount)} ₽</span></button>
     </div>`;
   const middle = screen.querySelector('.home-middle');
   const title = document.createElement('p');
@@ -278,6 +280,13 @@ function render(route, moveFocus = false) {
   const ctx = {
     go: navigate, navigate, replace: target => navigate(target, true), back, toast, copy,
     user, accountId, state, subscriptionUrl: active ? account.subscriptionUrl : null,
+    preferredPaymentMethod: accountSource.getPreferredMethod?.(),
+    checkout: scenarios?.checkout ? async plan => {
+      const updated = await scenarios.checkout(plan);
+      if (user?.id !== accountId || String(updated.user.id) !== accountId) throw new Error('Профиль изменился. Откройте тариф заново.');
+      setAccount(updated);
+      return updated.payments[0];
+    } : undefined,
     signIn: () => showSignIn(),
     redeem: async code => {
       let updated;
@@ -296,6 +305,7 @@ function render(route, moveFocus = false) {
   };
   swapPage(() => {
     if (route === 'home') view.replaceChildren(renderHome(state.subscription, expiring));
+    else if (accountSource.mountPreviewMethods && (route === 'methods' || route === 'add-method')) accountSource.mountPreviewMethods(view, route, ctx);
     else if (billingRoutes.has(route)) mountBilling(view, route, ctx);
     else if (route === 'setup' || route === 'setup/devices' || route.startsWith('guide/')) view.replaceChildren(renderSetup(route, ctx));
     else mountProfile(view, route, ctx);
