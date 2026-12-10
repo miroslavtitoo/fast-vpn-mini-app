@@ -43,6 +43,12 @@
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Inter UI", system-ui, sans-serif;
   --font-caption: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Inter UI Text", "Inter UI", system-ui, sans-serif;
   --body-weight: 400;
+  --section-size: clamp(20px, 7.64cqw, 30px);
+  --section-leading: 1.2;
+  --section-tracking: -.03em;
+  --caption-size: 14px;
+  --caption-gap: 10px;
+  --section-anchor: max(calc(var(--safe-top) + 12px), calc(43cqh - 42px));
   --safe-top: max(0px, calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, var(--fullscreen-controls-top, 0px)) - var(--frame-top)));
   --safe-bottom: max(0px, calc(max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)) + var(--tg-content-safe-area-inset-bottom, 0px) - var(--frame-top)));
   --safe-left: max(0px, calc(max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px)) + var(--tg-content-safe-area-inset-left, 0px) - var(--frame-side)));
@@ -135,8 +141,11 @@ button:active:not(:disabled), a:active { transform: scale(.98); filter: brightne
 .home-art { isolation: isolate; }
 .ambient-surface {
   opacity: 0;
-  background-color: #333a3f;
-  background-image: url("../assets/metal.webp");
+  background-color: #151515;
+  background-image: radial-gradient(circle, #7534f221 .7px, transparent 1.4px),
+    linear-gradient(180deg, #151515 0% 10%, #301e55 48%, #7534f2 100%);
+  background-size: 5px 5px, cover;
+  background-repeat: repeat, no-repeat;
   transition: opacity var(--scene-duration) cubic-bezier(.25,.68,.27,1);
 }
 .app[data-home-arrival] :is(#view, #navigation) { animation: home-arrival var(--scene-duration) cubic-bezier(.25,.68,.27,1); }
@@ -234,6 +243,7 @@ button:active:not(:disabled), a:active { transform: scale(.98); filter: brightne
   transition: color 190ms ease, transform 160ms ease;
 }
 .nav-item svg { width: 26px; height: 26px; transition: transform 200ms ease, filter 200ms ease; }
+.app[data-scene="metal"] .nav-item:not([aria-current="page"]) { color: #ffffffc7; }
 .nav-item[aria-current="page"] { color: #fff; }
 .nav-item[aria-current="page"] svg { filter: drop-shadow(0 0 5px #e1edff35); }
 .nav-item:active svg { transform: scale(.92); }

@@ -1,4 +1,4 @@
-import { applyViewport, setMobilePlatform } from './viewport.js?v=94bb5f548080';
+import { applyViewport, setMobilePlatform } from './viewport.js?v=123ada56cc6f';
 
 // Listen only for screen geometry. The static site never loads a Telegram SDK.
 function listenForGeometry(webOrigin, geometry) {

@@ -3,12 +3,13 @@
   min-height: 100%; padding: max(calc(var(--safe-top) + 32px), 13cqh) 20px max(calc(var(--safe-bottom) + 16px), 6cqh);
   display: flex; flex-direction: column; justify-content: space-between; gap: 48px; text-align: center;
 }
+.entry-screen > header { margin-block: auto; }
 .entry-screen h1 { margin: 28px 0 6px; font: italic 500 clamp(17px, 6.8cqw, 30px)/1.2 var(--font-display); letter-spacing: -.03em; text-transform: uppercase; }
-.entry-intro { max-width: 32ch; margin: 0 auto; font-size: 14px; line-height: 1.3; letter-spacing: -.03em; color: #e2e4e6; }
+.entry-intro { max-width: 32ch; margin: 0 auto; font: 400 var(--caption-size)/1.2 var(--font-caption); letter-spacing: var(--section-tracking); color: #e5dfed; }
 .entry-form { display: grid; gap: 12px; }
 .entry-feedback { color: #fff; font-size: 14px; line-height: 1.35; margin: 0; padding: 5px 10px; background: #1d232ca8; border-radius: 12px; }
 .entry-feedback:empty { display: none; }
-.entry-guest { justify-self: center; border: 0; padding: 8px 14px; min-height: 40px; background: transparent; color: #171d21; font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
+.entry-guest { justify-self: center; border: 0; padding: 8px 14px; min-height: 40px; background: transparent; color: #fff; font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
 .entry-agreement { display: flex; justify-content: center; align-items: center; justify-self: center; gap: 10px; min-height: 44px; max-width: 100%; padding: 4px 14px; border-radius: 22px; background: #1013169c; font-size: 14px; }
 .entry-agreement input { width: 20px; height: 20px; margin: 0; accent-color: #e6fff2; }
 .entry-terms-link :is(a,button) { font: inherit; color: inherit; background: none; border: 0; padding: 5px 0; text-decoration: underline; text-underline-offset: 3px; }

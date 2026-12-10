@@ -1,13 +1,13 @@
-import { mountBilling } from './billing.js?v=94bb5f548080';
-import { plans, formatNumber } from './pricing.js?v=94bb5f548080';
-import { mountProfile } from './profile.js?v=94bb5f548080';
-import { renderSetup } from './setup.js?v=94bb5f548080';
-import * as accountSource from './store.js?v=94bb5f548080';
-import { config, applyPublicConfig } from './config.js?v=94bb5f548080';
-import { acceptTerms, hasConsent, renderEntry } from './entry.js?v=94bb5f548080';
-import { initTelegram, openExternalLink, setTelegramBack, telegramInitData } from './telegram.js?v=94bb5f548080';
-import { createAmbient } from './ambient.js?v=94bb5f548080';
-import { createHomeVideo } from './home-video.js?v=94bb5f548080';
+import { mountBilling } from './billing.js?v=123ada56cc6f';
+import { plans, formatNumber } from './pricing.js?v=123ada56cc6f';
+import { mountProfile } from './profile.js?v=123ada56cc6f';
+import { renderSetup } from './setup.js?v=123ada56cc6f';
+import * as accountSource from './store.js?v=123ada56cc6f';
+import { config, applyPublicConfig } from './config.js?v=123ada56cc6f';
+import { acceptTerms, hasConsent, renderEntry } from './entry.js?v=123ada56cc6f';
+import { initTelegram, openExternalLink, setTelegramBack, telegramInitData } from './telegram.js?v=123ada56cc6f';
+import { createAmbient } from './ambient.js?v=123ada56cc6f';
+import { createHomeVideo } from './home-video.js?v=123ada56cc6f';
 
 const { api, guestAccount, isActive, scenarios } = accountSource;
 const shell = document.querySelector('#app');

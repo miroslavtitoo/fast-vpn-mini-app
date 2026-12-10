@@ -1,4 +1,5 @@
-.promo-screen { padding-top: max(calc(var(--safe-top) + 52px), min(13cqh, 104px)); }
+.promo-screen { padding-top: max(calc(var(--safe-top) + 48px), 10cqh); }
+.promo-screen .account-header { margin-top: clamp(12px, calc(33cqh - 92px), 228px); }
 .promo-form { display: grid; align-content: end; gap: 12px; flex: 1; padding-block: 20px 4px; }
 .promo-field { display: grid; gap: 10px; text-align: left; padding: 18px; border-radius: 24px; }
 .promo-field span { font-size: 14px; }

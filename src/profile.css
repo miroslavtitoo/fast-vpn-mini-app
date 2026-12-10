@@ -31,8 +31,10 @@
   text-transform: uppercase;
 }
 .account-title {
-  font-size: clamp(22px, 7.64cqw, 30px);
-  line-height: 1.2;
+  font-size: var(--section-size);
+  line-height: var(--section-leading);
+  letter-spacing: var(--section-tracking);
+  font-synthesis: none;
   margin: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -85,6 +87,14 @@
   padding-top: 0;
   grid-auto-rows: minmax(var(--account-tile-height), 1fr);
 }
+@container app (min-height: 741px) and (orientation: portrait) {
+  .account-screen.account-screen--profile {
+    --account-tile-height: clamp(80px, 11.6cqh, 116px);
+    padding-top: max(calc(var(--safe-top) + 14px), 15cqh);
+  }
+  .account-screen--profile .account-grid { margin-top: clamp(8px, 2cqh, 18px); }
+  .account-screen--profile .account-actions { margin-top: clamp(12px, 2.2cqh, 22px); }
+}
 .account-screen--profile .account-grid .account-tile { height: auto; }
 .account-screen .account-tile {
   position: relative;
@@ -111,7 +121,7 @@
   font-family: var(--font-caption);
   font-size: clamp(13px, 3.56cqw, 14px);
   font-weight: var(--body-weight);
-  line-height: 1.05;
+  line-height: 1.2;
   text-transform: none;
   letter-spacing: -.03em;
 }
@@ -164,15 +174,15 @@
 }
 .account-screen--support {
   --account-tile-height: clamp(88px, 14.085cqh, 180px);
-  padding-top: max(calc(var(--safe-top, 0px) + 16px), min(12.91cqh, 110px));
+  padding-top: var(--section-anchor);
 }
 .account-subtitle {
   font-family: var(--font-caption);
   max-width: 246px;
   color: rgb(255 255 255 / 80%);
-  font-size: 14px;
+  font-size: var(--caption-size);
   line-height: 1.2;
-  margin: 10px 0 0;
+  margin: var(--caption-gap) 0 0;
   text-wrap: balance;
 }
 .account-screen--support > .account-action { margin-top: 5px; }
@@ -221,7 +231,7 @@
 }
 .account-back .account-icon { width: 20px; height: 20px; }
 html[data-telegram="true"] .account-back { display: none; }
-.account-detail .account-header { margin-top: 12px; }
+.account-detail .account-header { margin-top: clamp(12px, calc(29cqh - 85px), 195px); }
 .account-detail .account-title { max-width: 350px; }
 .account-detail__content { display: grid; align-content: start; gap: 7px; margin-top: clamp(24px, 6cqh, 52px); }
 .account-panel, .account-question, .account-payment {
@@ -284,9 +294,10 @@ html[data-telegram="true"] .account-back { display: none; }
 }
 @container app (max-height: 740px) {
   .account-screen--profile {
-    --account-tile-height: clamp(78px, 13.25cqh, 94px);
-    padding-top: max(calc(var(--safe-top, 0px) + 4px), clamp(14px, 4.55cqh, 32px));
+    --account-tile-height: clamp(70px, 11.55cqh, 84px);
+    padding-top: max(calc(var(--safe-top) + 6px), calc(23cqh - 65px));
   }
+  .account-screen--profile .account-actions { margin-top: 12px; }
   .account-avatar {
     width: clamp(58px, 10.6cqh, 78px);
     height: clamp(58px, 10.6cqh, 78px);
@@ -312,6 +323,11 @@ html[data-telegram="true"] .account-back { display: none; }
   :is(.account-screen--profile, .account-screen--support) :is(.account-action__title, .account-action__date) {
     font-size: clamp(14px, min(3.6cqw, 1.65cqh), 18px);
   }
+}
+@container app (orientation: portrait) and (max-height: 620px) {
+  .account-screen--profile { --account-tile-height: 62px; --account-action-height: 46px; }
+  .account-screen--profile .account-avatar { width: 48px; height: 48px; margin-bottom: 8px; }
+  .account-screen--profile .account-actions { margin-top: 8px; }
 }
 @container app (min-width: 700px) and (min-aspect-ratio: 1/1) {
   .account-screen--profile {

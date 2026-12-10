@@ -1,9 +1,13 @@
-// The metal's base tone, sampled along the vertical axis of the supplied artwork.
+// The static gradient and both renderers share the graphite-to-violet colour ramp.
+const graphite = [21, 21, 21], violet = [117, 52, 242];
 const gradientStops = [
-  [0, 17, 17, 17], [.10, 17, 17, 17], [.25, 37, 39, 40],
-  [.48, 67, 72, 75], [.68, 94, 101, 108], [.81, 117, 129, 139],
-  [.94, 142, 156, 168], [1, 152, 167, 179],
+  [0, 0], [.10, 0], [.25, 23], [.48, 73], [.68, 137], [.81, 181], [.94, 237], [1, 255],
 ];
+const tones = Uint32Array.from({ length: 256 }, (_, i) => {
+  const [r, g, b] = graphite.map((from, k) => Math.round(from + (violet[k] - from) * i / 255));
+  return 0xff000000 | r | g << 8 | b << 16;
+});
+const tone = light => tones[Math.max(0, Math.min(255, Math.round(light)))];
 
 function smooth(from, to, value) {
   const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
@@ -46,10 +50,6 @@ function dotRaster(ctx, width, height, pitch, columns, rows) {
     positions[x] = Math.floor(u) * 4;
     mixes[x] = u - Math.floor(u);
   }
-  function rgba(r, g, b) {
-    return 0xff000000 | Math.max(0, Math.min(255, r)) |
-      (Math.max(0, Math.min(255, g)) << 8) | (Math.max(0, Math.min(255, b)) << 16);
-  }
   return light => {
     const stride = image.width;
     for (let y = 0; y < dotsY; y++) {
@@ -58,13 +58,11 @@ function dotRaster(ctx, width, height, pitch, columns, rows) {
       for (let i = 0; i < line.length; i++) line[i] = light[row+i] + t * (light[row+line.length+i] - light[row+i]);
       for (let x = 0; x < dotsX; x++) {
         const i = positions[x], mix = mixes[x];
-        const r = line[i] + mix * (line[i+4] - line[i]);
-        const g = line[i+1] + mix * (line[i+5] - line[i+1]);
-        const b = line[i+2] + mix * (line[i+6] - line[i+2]);
+        const base = line[i] + mix * (line[i+4] - line[i]);
         const d = line[i+3] + mix * (line[i+7] - line[i+3]) - 128;
-        const corner = rgba(r, g, b);
-        const edge = rgba(r+.22*d, g+.205*d, b+.185*d);
-        const center = rgba(r+d, g+.93*d, b+.84*d);
+        const corner = tone(base);
+        const edge = tone(base + .22 * d);
+        const center = tone(base + d);
         const k = 4 * (y * stride + x);
         target[k] = target[k+3] = target[k+3*stride] = target[k+3*stride+3] = corner;
         target[k+1] = target[k+2] = target[k+3*stride+1] = target[k+3*stride+2] = edge;
@@ -86,14 +84,13 @@ function shadowRows(count) {
     const blur = smooth(.75, .99, y);
     const strength = 12 + 44 * smooth(.11, .78, y);
     return {
-      y, red: a[1] + t * (b[1] - a[1]), green: a[2] + t * (b[2] - a[2]),
-      blue: a[3] + t * (b[3] - a[3]), diffuse: strength * (.12 + .25 * blur),
+      y, base: a[1] + t * (b[1] - a[1]), diffuse: strength * (.12 + .25 * blur),
       specular: strength * (1 - .965 * blur),
     };
   });
 }
 
-// One texture holds the diffuse metal color in RGB and its highlight in alpha.
+// Red holds the diffuse intensity; alpha holds the signed highlight.
 // Linear texture filtering interpolates a few thousand light samples; the GPU
 // draws the fine square dot pattern at the display resolution in a single pass.
 function gpuPanel() {
@@ -126,7 +123,8 @@ function gpuPanel() {
         vec4 metal = texture2D(lightMap, uv);
         vec2 center = abs(fract(uv * dots) - .5);
         float mask = 1. - smoothstep(.20, .35, max(center.x, center.y));
-        gl_FragColor = vec4(metal.rgb + (metal.a - 128./255.) * mask * vec3(1., .93, .84), 1.);
+        float light = clamp(metal.r + (metal.a - 128./255.) * mask, 0., 1.);
+        gl_FragColor = vec4(mix(vec3(${graphite.join(', ')}), vec3(${violet.join(', ')}), light) / 255., 1.);
       }`);
     program = gl.createProgram();
     gl.attachShader(program, vert);
@@ -228,8 +226,8 @@ export function createAmbient(canvas) {
   // cached layers using only transforms and opacity.
   function useCompositedLight() {
     if (!panel || !canvas.parentElement || driftLayer) return;
-    driftLayer = lightSprite('ambient-drift', [[0, '#d7ecff59'], [1, '#d7ecff00']]);
-    rippleLayer = lightSprite('ambient-ripple', [[0, '#d8ecff00'], [.34, '#d8ecff00'], [.57, '#d8ecff54'], [1, '#d8ecff00']]);
+    driftLayer = lightSprite('ambient-drift', [[0, '#7534f26b'], [1, '#7534f200']]);
+    rippleLayer = lightSprite('ambient-ripple', [[0, '#7534f200'], [.34, '#7534f200'], [.57, '#7534f280'], [1, '#7534f200']]);
     canvas.parentElement.append(driftLayer, rippleLayer);
     panel.classList.add('ambient-lite');
     resume();
@@ -381,9 +379,7 @@ export function createAmbient(canvas) {
         const reflected = (.54 + .46 * light) * crest;
         const glow = light * row.diffuse + 32 * reflected + 10 * height + 12 * tilt;
         const shine = glow + light * row.specular + 39 * reflected + 15 * height + 23 * tilt;
-        background[pixel] = row.red + glow;
-        background[pixel + 1] = row.green + .93 * glow;
-        background[pixel + 2] = row.blue + .84 * glow;
+        background[pixel] = row.base + glow;
         background[pixel + 3] = 128 + shine - glow;
       }
     }
