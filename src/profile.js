@@ -1,5 +1,5 @@
 const sessionStorage = { getItem() { return null; }, setItem() {} };
-import { config } from './config.js?v=123ada56cc6f';
+import { config } from './config.js?v=ca39f8ea68ed';
 
 const svgPaths = {
   copy: '<path d="M5 3h12v2H7v13H5z"/><path d="M9 7h12v14H9z"/>',

@@ -1,15 +1,15 @@
-import { mountBilling } from './billing.js?v=123ada56cc6f';
-import { plans, formatNumber } from './pricing.js?v=123ada56cc6f';
-import { mountProfile } from './profile.js?v=123ada56cc6f';
-import { renderSetup } from './setup.js?v=123ada56cc6f';
-import * as accountSource from './store.js?v=123ada56cc6f';
-import { config, applyPublicConfig } from './config.js?v=123ada56cc6f';
-import { acceptTerms, hasConsent, renderEntry } from './entry.js?v=123ada56cc6f';
-import { initTelegram, openExternalLink, setTelegramBack, telegramInitData } from './telegram.js?v=123ada56cc6f';
-import { createAmbient } from './ambient.js?v=123ada56cc6f';
-import { createHomeVideo } from './home-video.js?v=123ada56cc6f';
+import { mountBilling } from './billing.js?v=ca39f8ea68ed';
+import { plans, formatNumber } from './pricing.js?v=ca39f8ea68ed';
+import { mountProfile } from './profile.js?v=ca39f8ea68ed';
+import { renderSetup } from './setup.js?v=ca39f8ea68ed';
+import * as accountSource from './store.js?v=ca39f8ea68ed';
+import { config, applyPublicConfig } from './config.js?v=ca39f8ea68ed';
+import { acceptTerms, hasConsent, renderEntry } from './entry.js?v=ca39f8ea68ed';
+import { initTelegram, openExternalLink, setTelegramBack, telegramInitData } from './telegram.js?v=ca39f8ea68ed';
+import { createAmbient } from './ambient.js?v=ca39f8ea68ed';
+import { createHomeVideo } from './home-video.js?v=ca39f8ea68ed';
 
-const { api, guestAccount, isActive, scenarios } = accountSource;
+const { api, isActive, scenarios } = accountSource;
 const shell = document.querySelector('#app');
 const view = document.querySelector('#view');
 const navigation = document.querySelector('#navigation');
@@ -48,15 +48,16 @@ let checkingAccount = false;
 let displayedPhase;
 let configReady = false;
 let currentRoute;
+let landingRoute;
 let toastTimer;
 let toastFrame;
 let refreshTimer;
 let pageFade;
 let lastSliderWaveAt = -Infinity;
 
-function routeFromUrl() {
+function routeFromUrl(fallback = 'home') {
   const value = new URL(location.href).searchParams.get('page');
-  return value && Object.hasOwn(parents, value) ? value : 'home';
+  return value && Object.hasOwn(parents, value) ? value : fallback;
 }
 
 function urlFor(route) {
@@ -70,7 +71,7 @@ function navigate(route, replace = false) {
   if (!user || !Object.hasOwn(parents, route) || route === currentRoute) return;
   const depth = history.state?.fastDepth || 0;
   if (replace) history.replaceState({ ...history.state, fastDepth: depth }, '', urlFor(route));
-  else history.pushState({ fastDepth: depth + 1 }, '', urlFor(route));
+  else history.pushState({ ...history.state, fastDepth: depth + 1 }, '', urlFor(route));
   render(route, true);
 }
 
@@ -78,7 +79,7 @@ function back() {
   const dialog = document.querySelector('dialog[open]');
   if (dialog) { dialog.close(); return; }
   const canPop = (history.state?.fastDepth || 0) > 0;
-  if (!canPop && !parents[currentRoute]) return;
+  if (!canPop && (currentRoute === landingRoute || !parents[currentRoute])) return;
   // history.back() completes on a later task. Keep the coordinate of the
   // actual Back action even if its control disappears in the meantime.
   if (!clickInProgress) lastActivation = null;
@@ -323,8 +324,10 @@ function render(route, moveFocus = false) {
     if (link.dataset.route === tab) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  backButton.hidden = tabRoutes.has(route) || detailRoutes.has(route);
-  setTelegramBack(route !== 'home' || (history.state?.fastDepth || 0) > 0);
+  const canPop = (history.state?.fastDepth || 0) > 0;
+  const atLanding = route === landingRoute && !canPop;
+  backButton.hidden = atLanding || tabRoutes.has(route) || detailRoutes.has(route);
+  setTelegramBack(!atLanding && (route !== 'home' || canPop));
   if (active) {
     const boundary = expiring ? remaining : remaining - noticePeriod;
     refreshTimer = setTimeout(() => render(currentRoute), Math.min(2147483647, boundary + 20));
@@ -448,7 +451,9 @@ function setAccount(data) {
 
 async function openAccount(data) {
   setAccount(data);
-  const route = routeFromUrl();
+  landingRoute = isActive(data.subscription) ? 'home' : 'purchase';
+  const route = routeFromUrl(landingRoute);
+  history.replaceState({ ...history.state, fastDepth: 0 }, '', urlFor(route));
   if (route === 'home' && shell.hasAttribute('data-entry')) {
     const revision = accountRevision;
     const art = subscriptionPhase(account.subscription) === 'active' ? 'speedometer' : 'renewal';
@@ -513,10 +518,10 @@ async function login() {
     throw error;
   }
   acceptTerms(data.user);
-  openAccount(data);
+  return openAccount(data);
 }
 
-function showSignIn(message = '') {
+function showSignIn(message = '', subscription) {
   accountRevision++;
   account = user = currentRoute = null;
   clearTimeout(refreshTimer);
@@ -530,12 +535,13 @@ function showSignIn(message = '') {
   shell.dataset.scene = 'metal';
   navigation.hidden = backButton.hidden = true;
   homeVideo.setScene(null);
-  homeVideo.prepare('renewal');
+  if (subscription === undefined || isActive(subscription)) {
+    homeVideo.prepare(subscriptionPhase(subscription) === 'active' ? 'speedometer' : 'renewal');
+  }
   ambient.setActive(true);
   setTelegramBack(false);
   document.title = 'Вход · FAST VPN';
-  renderEntry(view, { message, onLogin: scenarios?.enter || login,
-    onGuest: scenarios?.enter || (telegramLaunch ? null : () => openAccount(guestAccount)) });
+  renderEntry(view, { message, onLogin: scenarios?.enter || login });
 }
 
 async function start() {

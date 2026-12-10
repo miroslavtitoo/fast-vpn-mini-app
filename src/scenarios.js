@@ -44,8 +44,8 @@ export function installMenu(currentState) {
     event.preventDefault();
     if (pageSelect.value === 'offer') { location.assign('./offer/'); return; }
     const url = new URL(location.pathname, location.origin);
-    if (pageSelect.value !== 'home') url.searchParams.set('page', pageSelect.value);
-    if (stateSelect.value !== 'inactive') url.searchParams.set('state', stateSelect.value);
+    url.searchParams.set('page', pageSelect.value);
+    url.searchParams.set('state', stateSelect.value);
     location.assign(url.href);
   });
   document.body.append(trigger, dialog);

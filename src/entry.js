@@ -1,4 +1,4 @@
-import { config } from './config.js?v=123ada56cc6f';
+import { config } from './config.js?v=ca39f8ea68ed';
 
 const consentKey = user => 'fast-vpn:terms:v2:' + user.id;
 const edition = () => config.offerVersion + '|' + config.offerUrl;
@@ -20,7 +20,7 @@ export function acceptTerms(user) {
   }
 }
 
-export function renderEntry(view, { loading = false, onLogin, onGuest, message = '' } = {}) {
+export function renderEntry(view, { loading = false, onLogin, message = '' } = {}) {
   const screen = document.createElement('section');
   screen.className = 'entry-screen';
   screen.innerHTML = '<header><img class="brand-mark" src="./assets/fast.svg" width="286" height="56" alt="FAST"><h1>Вход в профиль</h1><p class="entry-intro"></p></header>';
@@ -29,7 +29,7 @@ export function renderEntry(view, { loading = false, onLogin, onGuest, message =
   if (!loading) {
     const form = document.createElement('form');
     form.className = 'entry-form';
-    form.innerHTML = '<button id="entry-submit" class="entry-submit light-button" type="submit" disabled>Войти с помощью Telegram</button><div class="entry-agreement"><input type="checkbox" id="entry-consent" required><div><label for="entry-consent">Я принимаю </label><span class="entry-terms-link"></span></div></div><p class="entry-feedback" role="status"></p><button class="entry-guest" id="entry-guest" type="button">Продолжить без входа</button>';
+    form.innerHTML = '<button id="entry-submit" class="entry-submit light-button" type="submit" disabled>Войти с помощью Telegram</button><div class="entry-agreement"><input type="checkbox" id="entry-consent" required><div><label for="entry-consent">Я принимаю </label><span class="entry-terms-link"></span></div></div><p class="entry-feedback" role="status"></p>';
     const terms = document.createElement('a');
     terms.href = config.offerUrl;
     terms.target = '_blank';
@@ -38,7 +38,6 @@ export function renderEntry(view, { loading = false, onLogin, onGuest, message =
     form.querySelector('.entry-terms-link').append(terms);
     const consent = form.querySelector('input');
     const submit = form.querySelector('[type=submit]');
-    const guest = form.querySelector('#entry-guest');
     const feedback = form.querySelector('.entry-feedback');
     feedback.textContent = message;
     consent.setAttribute('aria-label', 'Я принимаю ' + terms.textContent);
@@ -48,18 +47,16 @@ export function renderEntry(view, { loading = false, onLogin, onGuest, message =
       event.preventDefault();
       if (!consent.checked || pending) return;
       pending = true;
-      consent.disabled = submit.disabled = guest.disabled = true;
+      consent.disabled = submit.disabled = true;
       feedback.textContent = '';
       try { await onLogin(); }
       catch (error) { feedback.textContent = error.message; }
       finally {
         pending = false;
-        consent.disabled = guest.disabled = false;
+        consent.disabled = false;
         submit.disabled = !consent.checked;
       }
     };
-    guest.hidden = !onGuest;
-    if (onGuest) guest.onclick = onGuest;
     screen.append(form);
   }
   view.replaceChildren(screen);

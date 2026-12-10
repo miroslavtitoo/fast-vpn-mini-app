@@ -1,4 +1,4 @@
-import { initTelegram } from './telegram.js?v=123ada56cc6f';
+import { initTelegram } from './telegram.js?v=ca39f8ea68ed';
 initTelegram();
 // Keep only controls that belong to this prototype in its navigation URLs.
 const input = new URLSearchParams(location.search);
@@ -8,4 +8,4 @@ for (const key of ['page', 'state', 'controls']) {
   if (value) clean.searchParams.set(key, value);
 }
 history.replaceState(history.state, '', clean);
-await import('./app.js?v=123ada56cc6f');
+await import('./app.js?v=ca39f8ea68ed');

@@ -1,6 +1,20 @@
 // Both the SDK and the static Mini App report these values in CSS pixels.
 export function setMobilePlatform(platform) {
-  document.documentElement.toggleAttribute('data-mobile-webview', ['ios', 'android', 'android_x'].includes(platform));
+  const web = !platform || ['web', 'weba', 'webk', 'unknown'].includes(platform);
+  const mobile = ['ios', 'android', 'android_x'].includes(platform) ||
+    (web && (navigator.userAgentData?.mobile === true || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)));
+  document.documentElement.toggleAttribute('data-mobile-webview', mobile);
+  return mobile;
+}
+
+export function launchViewport(mobile, supported, fullscreen, { expand, enter, exit }) {
+  if (mobile) {
+    expand();
+    if (supported && !fullscreen) enter();
+  } else if (supported && fullscreen !== false) {
+    // Raw WebViews can start fullscreen without an initial geometry notification.
+    exit();
+  }
 }
 
 export function applyViewport({ height, fullscreen, safeArea, contentSafeArea }) {

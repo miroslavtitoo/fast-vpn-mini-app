@@ -1,4 +1,7 @@
-import { applyViewport, setMobilePlatform } from './viewport.js?v=123ada56cc6f';
+import { applyViewport, launchViewport, setMobilePlatform } from './viewport.js?v=ca39f8ea68ed';
+
+// This key only separates local prototype data. The server verifies identity independently.
+export let previewScope = 'browser';
 
 // Listen only for screen geometry. The static site never loads a Telegram SDK.
 function listenForGeometry(webOrigin, geometry) {
@@ -42,7 +45,20 @@ export function initTelegram() {
   const sdk = window.Telegram?.WebApp;
   const proxy = window.TelegramWebviewProxy;
   const launch = new URLSearchParams(location.hash.slice(1));
-  setMobilePlatform(sdk?.platform || launch.get('tgWebAppPlatform'));
+  if (sdk || proxy || launch.has('tgWebAppVersion') || launch.has('tgWebAppData') || launch.has('tgWebAppPlatform')) {
+    let id = sdk?.initDataUnsafe?.user?.id;
+    if (!id && launch.has('tgWebAppData')) {
+      try { id = JSON.parse(new URLSearchParams(launch.get('tgWebAppData')).get('user'))?.id; } catch {}
+    }
+    if (!id && !launch.has('tgWebAppVersion') && !launch.has('tgWebAppData') && !launch.has('tgWebAppPlatform')) {
+      id = history.state?.fastPreviewUser;
+    }
+    previewScope = Number.isSafeInteger(id) && id > 0 ? 'tg-' + id : null;
+    history.replaceState({ ...history.state, fastPreviewUser: previewScope ? id : null }, '');
+  } else if (history.state?.fastPreviewUser > 0 && Number.isSafeInteger(history.state.fastPreviewUser)) {
+    previewScope = 'tg-' + history.state.fastPreviewUser;
+  }
+  const mobile = setMobilePlatform(sdk?.platform || launch.get('tgWebAppPlatform'));
   const legacy = typeof window.external?.notify === 'function'
     && /(?:^#|&)tgWebAppPlatform=(?:ios|android|tdesktop|macos|windowsphone)(?:&|$)/.test(location.hash);
   let webOrigin = '';
@@ -59,21 +75,24 @@ export function initTelegram() {
       }
       update();
       sdk.ready();
-      sdk.expand();
-      if (!sdk.isFullscreen && (sdk.isVersionAtLeast?.('8.0') ?? parseFloat(sdk.version) >= 8)) sdk.requestFullscreen?.();
+      launchViewport(mobile, sdk.isVersionAtLeast?.('8.0') ?? parseFloat(sdk.version) >= 8, sdk.isFullscreen, {
+        expand: () => sdk.expand(), enter: () => sdk.requestFullscreen?.(), exit: () => sdk.exitFullscreen?.(),
+      });
     } else {
       const post = eventType => {
         if (typeof proxy?.postEvent === 'function') proxy.postEvent(eventType, '{}');
         else if (legacy) window.external.notify(JSON.stringify({ eventType, eventData: {} }));
         else if (webOrigin) window.parent.postMessage(JSON.stringify({ eventType, eventData: {} }), webOrigin);
       };
-      const geometry = { fullscreen: launch.get('tgWebAppFullscreen') === '1' };
+      const geometry = { fullscreen: launch.has('tgWebAppFullscreen') ? launch.get('tgWebAppFullscreen') === '1' : undefined };
       applyViewport(geometry);
       listenForGeometry(webOrigin, geometry);
       post('web_app_ready');
-      post('web_app_expand');
-      if (parseFloat(launch.get('tgWebAppVersion')) >= 8) {
-        if (!geometry.fullscreen) post('web_app_request_fullscreen');
+      const supported = parseFloat(launch.get('tgWebAppVersion')) >= 8;
+      launchViewport(mobile, supported, geometry.fullscreen, {
+        expand: () => post('web_app_expand'), enter: () => post('web_app_request_fullscreen'), exit: () => post('web_app_exit_fullscreen'),
+      });
+      if (supported) {
         post('web_app_request_safe_area');
         post('web_app_request_content_safe_area');
       }

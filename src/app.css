@@ -8,7 +8,7 @@
 }
 @font-face {
   font-family: "FAST Display";
-  src: url("../assets/fast-display.woff") format("woff");
+  src: url("../assets/fast-display.woff?v=2") format("woff");
   font-style: italic;
   font-weight: 500;
   size-adjust: 103.45%;
