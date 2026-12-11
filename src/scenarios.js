@@ -1,5 +1,6 @@
+import { brandName, froxy } from './brand.js?v=901f551c279e';
 const screens = {
-  'Начало': [['home', 'Главная'], ['welcome', 'Вход в профиль']],
+  'Начало': [['home', 'Главная'], ...(froxy ? [['welcome', 'Вход в профиль']] : [])],
   'Подключение': [['setup', 'Настройка'], ['setup/devices', 'Другое устройство'], ['guide/1', 'Инструкция · начало'],
     ['guide/2', 'Инструкция · приложение'], ['guide/3', 'Инструкция · подписка'], ['guide/4', 'Инструкция · готово']],
   'Подписка': [['purchase', 'Выбор тарифа'], ['promo', 'Ввод промокода'], ['methods', 'Способы оплаты'],
@@ -19,10 +20,10 @@ export function installMenu(currentState) {
   dialog.id = 'scenarios';
   dialog.setAttribute('aria-labelledby', 'scenarios-title');
   dialog.innerHTML = `<form>
-    <header><h2 id="scenarios-title">Сценарии</h2><button class="scenarios-close" type="button" aria-label="Закрыть">×</button></header>
+    <header><h2 id="scenarios-title" autofocus tabindex="-1">Сценарии</h2><button class="scenarios-close" type="button" aria-label="Закрыть">×</button></header>
     <label>Состояние подписки<select name="state"><option value="inactive">Неактивна</option><option value="active">Активна</option><option value="expiring">Скоро закончится</option></select></label>
     <label>Экран<select name="page"></select></label>
-    <p>Код <strong>FAST30</strong> показывает результат активации в макете.</p>
+    <p>Код <strong>${brandName}30</strong> показывает результат активации в макете.</p>
     <button class="scenarios-apply" type="submit">Открыть экран</button>
   </form>`;
   const form = dialog.querySelector('form');

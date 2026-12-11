@@ -1,5 +1,7 @@
 const sessionStorage = { getItem() { return null; }, setItem() {} };
-import { config } from './config.js?v=8b648beac75a';
+import { config } from './config.js?v=901f551c279e';
+import { froxy, brandName, froxyArt } from './brand.js?v=901f551c279e';
+import { plans } from './pricing.js?v=901f551c279e';
 
 const svgPaths = {
   copy: '<path d="M5 3h12v2H7v13H5z"/><path d="M9 7h12v14H9z"/>',
@@ -16,6 +18,7 @@ const svgPaths = {
 
 const memoryDrafts = new Map();
 const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const paymentDateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 
 function el(tag, className, value) {
   const element = document.createElement(tag);
@@ -50,14 +53,17 @@ function tile(lines, symbol, action) {
     if (index) label.append(el('br'), ' ');
     label.append(line);
   });
-  control.append(icon(symbol), label);
+  if (froxy) control.append(el('i', 'tile-art tile-' + symbol));
+  else control.append(icon(symbol));
+  control.append(label);
   return control;
 }
 
 function actionButton(title, action, trailingIcon, isLight = true) {
   const control = button('account-action ' + (isLight ? 'light-button' : 'glass'), action);
   control.append(el('span', 'account-action__title', title));
-  if (trailingIcon) control.append(icon(trailingIcon));
+  if (froxy && (trailingIcon === 'chat' || trailingIcon === 'next')) control.append(el('i', 'action-icon action-' + trailingIcon));
+  else if (trailingIcon) control.append(icon(trailingIcon));
   return control;
 }
 
@@ -68,10 +74,10 @@ function header(title, subtitle) {
   return head;
 }
 
-function readableDate(value) {
+function readableDate(value, formatter = dateFormat) {
   if (value === undefined || value === null || value === '') return '';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : dateFormat.format(date);
+  return Number.isNaN(date.getTime()) ? '' : formatter.format(date).replace(/\s*г\.$/u, '');
 }
 
 function showProfile(screen, ctx) {
@@ -135,7 +141,11 @@ function showSupport(screen, ctx) {
     tile(['Установка на другом', 'устройстве'], 'device', () => ctx.go('setup/devices'))
   );
   const chat = actionButton('Написать в поддержку', () => ctx.go('support-chat'), 'chat');
-  screen.append(head, tiles, chat);
+  screen.append(head);
+  if (froxy) {
+    screen.append(froxyArt('beacon'));
+  }
+  screen.append(tiles, chat);
 }
 
 function detail(screen, ctx, title, lead) {
@@ -154,9 +164,10 @@ function panel(title, text) {
 }
 
 function showHistory(screen, ctx) {
-  const content = detail(screen, ctx, 'История платежей', 'Все операции по вашей подписке');
+  const content = detail(screen, ctx, 'История платежей', froxy ? 'Отслеживайте платежи в сервисе' : 'Все операции по вашей подписке');
   const payments = ctx.state.payments || [];
   if (payments.length === 0) {
+    if (froxy) { content.append(el('p', 'billing-empty', 'У вас ещё нет транзакций')); return; }
     content.append(panel('Платежей пока нет', 'Оплаченные подписки появятся здесь. Активация по промокоду бесплатна.'),
       actionButton('Выбрать тариф', () => ctx.go('purchase'), 'next'));
     return;
@@ -170,7 +181,16 @@ function showHistory(screen, ctx) {
     const methodName = { card: 'Карта', sbp: 'СБП', crypto: 'Криптовалюта' }[payment.method];
     if (methodName) details.push(methodName);
     if (payment.kind === 'preview') details.push('Без списания');
-    info.append(el('strong', '', 'Подписка FAST'), el('small', '', details.filter(Boolean).join(' · ')));
+    if (froxy) {
+      row.append(el('strong', 'payment-amount', new Intl.NumberFormat('ru-RU').format(payment.amount) + '₽'));
+      const method = el('span', 'payment-label', payment.methodLabel || methodName || 'Подписка');
+      if (methodName) method.dataset.method = payment.method;
+      info.append(method, el('time', '', readableDate(payment.createdAt, paymentDateFormat)));
+      row.append(info);
+      list.append(row);
+      continue;
+    }
+    info.append(el('strong', '', 'Подписка ' + brandName), el('small', '', details.filter(Boolean).join(' · ')));
     row.append(info, el('strong', '', new Intl.NumberFormat('ru-RU').format(payment.amount) + ' ₽'));
     list.append(row);
   }
@@ -178,14 +198,51 @@ function showHistory(screen, ctx) {
 }
 
 function showReferral(screen, ctx) {
-  const content = detail(screen, ctx, 'Реферальная программа', 'Пригласите друзей в FAST');
-  const link = config.telegramAppUrl || new URL(location.pathname, location.origin).href;
-  content.append(panel('Приглашение в FAST', 'Отправьте другу ссылку на приложение. Для активации подписки ему понадобится свой промокод.'),
-    actionButton('Скопировать приглашение', () => ctx.copy(link, 'Ссылка на приложение скопирована'), 'copy'));
+  const content = detail(screen, ctx, 'Реферальная программа', froxy ? 'Приглашайте друзей и\nзарабатывайте на их покупках' : 'Пригласите друзей в FAST');
+  const link = new URL(config.telegramAppUrl || location.pathname, location.origin);
+  const referral = ctx.state.referral;
+  if (froxy) {
+    if (config.telegramAppUrl && referral?.code) link.searchParams.set('startapp', 'ref_' + referral.code);
+    const stats = el('div', 'referral-stats');
+    for (const [value, label, symbol] of [[referral?.count ?? 0, 'Приглашённых', 'referral'], [(referral?.balance ?? 0) + '₽', 'Начислений', 'methods']]) {
+      const card = symbol === 'referral' ? button('stat-card', () => ctx.copy(link.href, 'Ссылка скопирована')) : el('div', 'stat-card');
+      if (symbol === 'referral') card.setAttribute('aria-label', label + ' ' + value + '. Скопировать приглашение');
+      card.append(el('strong', '', value), el('i', 'stat-icon stat-' + symbol), el('span', '', label));
+      stats.append(card);
+    }
+    const available = Boolean(ctx.spendReferral && referral?.balance >= plans[0].amount);
+    const hint = el('p', 'referral-hint', available ? 'Вам хватает на подписку!' : 'Нажмите «Приглашённых», чтобы скопировать ссылку.');
+    const spend = actionButton('Потратить', () => {
+      const dialog = el('dialog', 'billing-confirm');
+      const confirm = actionButton('Продлить на месяц', async () => {
+        confirm.disabled = true;
+        try { await ctx.spendReferral(); }
+        catch (error) { ctx.toast(error.message); }
+        finally { dialog.close(); }
+      });
+      const cancel = button('billing-dismiss', () => dialog.close());
+      cancel.textContent = 'Отмена';
+      dialog.append(el('h2', '', 'Потратить ' + plans[0].amount + '₽ начислений?'), confirm, cancel);
+      dialog.addEventListener('close', () => dialog.remove(), { once: true });
+      screen.append(dialog);
+      dialog.showModal();
+    }, 'next');
+    spend.disabled = !available;
+    content.append(stats, hint, spend);
+    return;
+  }
+  if (referral && config.telegramAppUrl) {
+    link.searchParams.set('startapp', 'ref_' + referral.code);
+    content.append(panel('Приглашено друзей: ' + referral.count,
+      'Отправьте эту ссылку другу. Он появится в счётчике после первого входа в FAST через Telegram.'));
+  } else {
+    content.append(panel('Приглашение в FAST', 'Отправьте другу ссылку, чтобы он мог открыть приложение.'));
+  }
+  content.append(actionButton('Скопировать приглашение', () => ctx.copy(link.href, 'Ссылка на приложение скопирована'), 'copy'));
 }
 
 function showBrowser(screen, ctx) {
-  const content = detail(screen, ctx, 'Кабинет в браузере', 'Веб-версия FAST');
+  const content = detail(screen, ctx, 'Кабинет в браузере', 'Веб-версия ' + brandName);
   const url = new URL(location.href);
   // Telegram launch parameters in the current query or hash must stay in the WebView.
   url.search = '';
@@ -196,7 +253,7 @@ function showBrowser(screen, ctx) {
   open.target = '_blank';
   open.rel = 'noopener noreferrer';
   open.append(el('span', 'account-action__title', 'Открыть в браузере'), icon('next'));
-  content.append(panel('Веб-кабинет', 'Откройте FAST в отдельном окне. Для доступа к подписке понадобится вход через Telegram.'), open,
+  content.append(panel('Веб-кабинет', 'Откройте ' + brandName + ' в отдельном окне. Для доступа к подписке понадобится вход через Telegram.'), open,
     actionButton('Скопировать ссылку', () => ctx.copy(url.href, 'Адрес скопирован'), 'copy', false));
 }
 
@@ -218,6 +275,13 @@ function showFaq(screen, ctx) {
     content.append(item);
   }
   content.append(actionButton('Написать в поддержку', () => ctx.go('support-chat'), 'chat'));
+  if (!froxy) {
+    const offer = el('a', 'account-id', 'Пользовательская оферта');
+    offer.href = config.offerUrl;
+    offer.target = '_blank';
+    offer.rel = 'noopener noreferrer';
+    content.append(offer);
+  }
 }
 
 function showChat(screen, ctx) {

@@ -1,4 +1,6 @@
 const sessionStorage = { getItem() { return null; }, setItem() {} };
+import { froxy, brandName, froxyArt } from './brand.js?v=901f551c279e';
+
 const platforms = {
   android: {
     name: 'Android',
@@ -33,6 +35,11 @@ const iconPaths = {
 };
 
 function icon(name) {
+  if (froxy && name !== 'apple') {
+    const glyph = element('i', 'action-icon action-' + name);
+    glyph.setAttribute('aria-hidden', 'true');
+    return glyph;
+  }
   if (name === 'plug') {
     const plug = new Image(22, 22);
     plug.alt = '';
@@ -92,6 +99,8 @@ function sheet(screen, title) {
   const modal = element('dialog', 'setup-sheet');
   const heading = element('h2', 'setup-sheet-title', title);
   heading.id = 'setup-sheet-title';
+  heading.tabIndex = -1;
+  heading.setAttribute('autofocus', '');
   modal.setAttribute('aria-labelledby', heading.id);
   const close = element('button', 'setup-sheet-close', '×');
   close.type = 'button';
@@ -111,6 +120,12 @@ function sheet(screen, title) {
   return modal;
 }
 
+function selectPlatform(key, ctx) {
+  selectedPlatform = key;
+  try { sessionStorage.setItem('fastvpn.setup.platform', key); } catch { /* The in-memory choice is sufficient. */ }
+  ctx.navigate('guide/2');
+}
+
 function choosePlatform(screen, ctx) {
   const modal = sheet(screen, 'Выберите устройство');
   const choices = element('div', 'setup-choices');
@@ -124,19 +139,47 @@ function choosePlatform(screen, ctx) {
     }
     button.append(icon(platform.icon), element('span', '', platform.name));
     button.addEventListener('click', () => {
-      selectedPlatform = key;
-      try {
-        sessionStorage.setItem('fastvpn.setup.platform', key);
-      } catch {
-        // Keep the choice in memory in this session.
-      }
       modal.close();
-      ctx.navigate('guide/2');
+      selectPlatform(key, ctx);
     });
     choices.append(button);
   }
   modal.append(choices);
   modal.showModal();
+}
+
+function devicesPage(ctx) {
+  const screen = element('section', 'setup-screen devices-screen');
+  const header = element('header', 'setup-heading');
+  header.append(element('h1', 'setup-title', 'Установка\nна другом\nустройстве'));
+  const choices = element('div', 'device-grid');
+  for (const key of ['ios', 'android', 'macos', 'windows']) {
+    const control = element('button', 'device-card');
+    control.type = 'button';
+    const mark = element('i', 'tile-art tile-' + key);
+    control.append(mark, element('span', '', platforms[key].name));
+    control.onclick = () => selectPlatform(key, ctx);
+    choices.append(control);
+  }
+  const actions = element('div', 'setup-actions');
+  actions.append(action('Другие платформы', 'next', 'light-button', () => choosePlatform(screen, ctx)));
+  screen.append(header, choices, actions);
+  return screen;
+}
+
+function regionHelp(screen) {
+  const panel = element('aside', 'region-card');
+  const more = element('button', 'region-link', 'Как сменить регион?');
+  more.type = 'button';
+  more.onclick = () => {
+    const modal = sheet(screen, 'Регион App Store');
+    modal.append(element('p', 'setup-sheet-copy',
+      'В настройках iPhone откройте Apple Account → «Медиаматериалы и покупки» → «Просмотреть» → «Страна или регион». Выберите свой регион и следуйте подсказкам Apple.'));
+    modal.showModal();
+  };
+  panel.append(element('h2', '', 'Нет приложения в App Store?'),
+    element('p', '', 'Если Happ недоступен в вашем App Store, проверьте регион учётной записи. Воспользуйтесь нашей инструкцией.'), more);
+  return panel;
 }
 
 function subscriptionAction(screen, ctx, showInstructions) {
@@ -179,6 +222,7 @@ function progress(step) {
 
 export function renderSetup(route, ctx) {
   const deviceRoute = route === 'setup/devices';
+  if (froxy && deviceRoute) return devicesPage(ctx);
   const step = deviceRoute ? 1 : Number(route.split('/')[1]) || 0;
   const platform = platforms[getPlatform()];
   const screen = element('section', 'setup-screen');
@@ -190,22 +234,22 @@ export function renderSetup(route, ctx) {
   switch (step) {
     case 1:
       title = 'Инструкция';
-      description = 'По подключению к Fast VPN';
+      description = 'По подключению к ' + (froxy ? brandName : 'Fast') + ' VPN';
       actions.append(
-        action('Другое устройство', 'monitor', 'glass', () => choosePlatform(screen, ctx)),
+        action('Другое устройство', 'monitor', 'glass', () => froxy ? ctx.navigate('setup/devices') : choosePlatform(screen, ctx)),
         action('Установить на ' + platform.name, platform.icon, 'light-button', () => ctx.navigate('guide/2')),
       );
       break;
     case 2:
-      title = 'Скачайте Happ';
+      title = froxy ? 'Скачайте happ' : 'Скачайте Happ';
       description = platform.description ?? ('С сайта Happ для ' + platform.name);
       actions.append(
-        action(platform.store ?? 'Скачать Happ', platform.storeIcon ?? 'monitor', 'glass', platform.url ?? 'https://happ.info/'),
+        action(platform.store ?? 'Скачать Happ', (froxy && getPlatform() === 'ios' ? 'appstore' : platform.storeIcon) ?? 'monitor', 'glass', platform.url ?? 'https://happ.info/'),
         action('Далее', 'next', 'light-button', () => ctx.navigate('guide/3')),
       );
       break;
     case 3:
-      title = 'Добавьте\nподписку';
+      title = froxy ? 'Добавьте подписку' : 'Добавьте\nподписку';
       description = 'Скопируйте ссылку или добавьте\nподписку по кнопке ниже';
       actions.append(
         action('Добавить подписку', 'plus', 'glass', () => subscriptionAction(screen, ctx, true)),
@@ -228,6 +272,10 @@ export function renderSetup(route, ctx) {
 
   header.append(element('h1', 'setup-title', title), element('p', 'setup-description', description));
   screen.append(header);
+  if (froxy && step === 2 && getPlatform() === 'ios') screen.append(regionHelp(screen));
+  else if (froxy && step !== 4) {
+    screen.append(froxyArt('lock'));
+  }
   if (step > 0 && step < 4) screen.append(progress(step));
   screen.append(actions);
   if (deviceRoute) requestAnimationFrame(() => { if (screen.isConnected) choosePlatform(screen, ctx); });

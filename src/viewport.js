@@ -1,4 +1,25 @@
 // Both the SDK and the static Mini App report these values in CSS pixels.
+export function prepareMiniAppViewport() {
+  const root = document.documentElement;
+  if (root.dataset.brand !== 'froxy' || root.hasAttribute('data-mini-app')) return;
+  root.dataset.miniApp = '';
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const fitKeyboard = () => {
+    const editing = document.activeElement?.matches('textarea, input:not([type]), input[type=text], input[type=email], input[type=search]');
+    if (editing && viewport.scale === 1 && viewport.height < window.innerHeight - 80) {
+      root.style.setProperty('--keyboard-viewport', viewport.height + 'px');
+      root.toggleAttribute('data-keyboard', true);
+    } else {
+      root.style.removeProperty('--keyboard-viewport');
+      root.removeAttribute('data-keyboard');
+    }
+  };
+  viewport.addEventListener('resize', fitKeyboard);
+  document.addEventListener('focusin', fitKeyboard);
+  document.addEventListener('focusout', () => requestAnimationFrame(fitKeyboard));
+}
+
 export function setMobilePlatform(platform) {
   const web = !platform || ['web', 'weba', 'webk', 'unknown'].includes(platform);
   const mobile = ['ios', 'android', 'android_x'].includes(platform) ||
@@ -8,6 +29,11 @@ export function setMobilePlatform(platform) {
 }
 
 export function launchViewport(mobile, supported, fullscreen, { expand, enter, exit }) {
+  if (document.documentElement.dataset.brand !== 'froxy') {
+    if (supported && (fullscreen || fullscreen == null)) exit();
+    if (mobile) expand();
+    return;
+  }
   if (mobile) {
     expand();
     if (supported && !fullscreen) enter();

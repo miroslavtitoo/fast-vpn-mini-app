@@ -1,9 +1,14 @@
+import { froxy } from './brand.js?v=901f551c279e';
+import { cardFields } from './billing.js?v=901f551c279e';
+
 // Payment method examples belong only to the current prototype session.
 const labels = { card: 'Карта', sbp: 'СБП', crypto: 'Crypto' };
-const saved = [];
+const exampleCard = froxy && new URLSearchParams(location.search).get('state') === 'active'
+  ? { kind: 'card', label: '2121' } : null;
+const saved = exampleCard ? [exampleCard] : [];
 let selectedKind = 'card';
-let primary;
-let renew = false;
+let primary = exampleCard;
+let renew = Boolean(exampleCard);
 let returnFromAdd = false;
 
 export function getPreferredMethod() { return primary?.kind; }
@@ -36,6 +41,33 @@ function kindTabs(onSelect) {
   return group;
 }
 
+export function renderPaymentCards(body, kind, ctx) {
+  const redraw = () => { body.replaceChildren(); renderPaymentCards(body, kind, ctx); };
+  const add = button('billing-add billing-btn glass', 'Добавить новый', () => {
+    selectedKind = kind;
+    returnFromAdd = true;
+    ctx.go('add-method');
+  });
+  add.append(node('span', 'billing-plus', '+'));
+  body.append(add);
+  const matching = saved.filter(item => !kind || item.kind === kind);
+  if (!matching.length) return;
+  const list = node('div', 'billing-method-list');
+  list.dataset.multiple = String(matching.length > 1);
+  for (const item of matching) {
+    const card = node('button', 'billing-method glass');
+    card.type = 'button';
+    card.setAttribute('aria-pressed', String(primary === item));
+    const label = node('span', 'payment-label', item.label);
+    label.dataset.method = item.kind;
+    card.append(node('strong', item.kind === 'card' ? 'payment-mir' : '', item.kind === 'card' ? 'МИР' : labels[item.kind]),
+      node('i', 'billing-dot'), label);
+    card.onclick = () => { primary = item; redraw(); };
+    list.append(card);
+  }
+  body.append(list);
+}
+
 export function mountPreviewMethods(container, route, ctx) {
   const adding = route === 'add-method';
   const screen = node('section', 'billing-screen billing-' + route);
@@ -43,15 +75,18 @@ export function mountPreviewMethods(container, route, ctx) {
   const body = node('section', 'billing-body billing-method-content');
   const footer = node('footer', 'billing-footer');
   const redraw = () => mountPreviewMethods(container, route, ctx);
-  if (adding || saved.length) body.append(kindTabs(redraw));
+  if (!froxy && (adding || saved.length)) body.append(kindTabs(redraw));
 
   if (adding) {
+    selectedKind ||= 'card';
     const field = node('div', 'billing-field glass');
-    field.append(node('strong', 'billing-display', labels[selectedKind]), node('p', '', 'В макет будет добавлен пример. Ввод реквизитов не требуется.'));
+    if (froxy && selectedKind === 'card') field.innerHTML = cardFields;
+    else field.append(node('strong', 'billing-display', labels[selectedKind]), node('p', '', 'В макет будет добавлен пример. Ввод реквизитов не требуется.'));
     body.append(field);
-    footer.append(button('billing-btn billing-light light-button', 'Добавить способ', () => {
+    footer.append(button('billing-btn billing-light light-button', froxy && selectedKind === 'card' ? 'Привязать карту' : 'Добавить способ', () => {
       const count = saved.filter(item => item.kind === selectedKind).length + 1;
-      const item = { kind: selectedKind, label: labels[selectedKind] + ' ' + String(count).padStart(2, '0') };
+      const label = froxy && selectedKind === 'card' ? String(2120 + count) : labels[selectedKind] + ' ' + String(count).padStart(2, '0');
+      const item = { kind: selectedKind, label };
       saved.push(item);
       primary = item;
       if (returnFromAdd) { returnFromAdd = false; ctx.back(); }
@@ -69,8 +104,9 @@ export function mountPreviewMethods(container, route, ctx) {
     const plus = node('span', 'billing-plus', '+');
     plus.setAttribute('aria-hidden', 'true');
     add.append(plus);
-    body.append(add);
-    if (saved.length) {
+    if (froxy) renderPaymentCards(body, null, ctx);
+    else body.append(add);
+    if (!froxy && saved.length) {
       const matching = saved.filter(item => item.kind === selectedKind);
       const list = node('div', 'billing-method-list');
       list.dataset.multiple = String(matching.length > 1);

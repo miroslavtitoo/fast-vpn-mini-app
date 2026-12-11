@@ -1,11 +1,14 @@
-import { applyViewport, launchViewport, setMobilePlatform } from './viewport.js?v=8b648beac75a';
+import { applyViewport, launchViewport, prepareMiniAppViewport, setMobilePlatform } from './viewport.js?v=901f551c279e';
 
 // This key only separates local prototype data. The server verifies identity independently.
 export let previewScope = 'browser';
+let showNativeBack;
+let backAction;
 
 // Listen only for screen geometry. The static site never loads a Telegram SDK.
 function listenForGeometry(webOrigin, geometry) {
   function receive(type, data) {
+    if (type === 'back_button_pressed') { backAction?.(); return; }
     if (!data || typeof data !== 'object') return;
     switch (type) {
       case 'safe_area_changed': geometry.safeArea = data; break;
@@ -66,8 +69,19 @@ export function initTelegram() {
     try { if (new URL(document.referrer).origin === 'https://web.telegram.org') webOrigin = 'https://web.telegram.org'; } catch {}
   }
   if (!sdk && !proxy?.postEvent && !legacy && !webOrigin) return false;
+  prepareMiniAppViewport();
+  const froxy = document.documentElement.dataset.brand === 'froxy';
   try {
     if (sdk?.ready && sdk?.expand) {
+      if (froxy && (sdk.isVersionAtLeast?.('6.1') ?? true) && sdk.BackButton?.onClick && sdk.BackButton.show && sdk.BackButton.hide) {
+        sdk.BackButton.onClick(() => backAction?.());
+        showNativeBack = visible => visible ? sdk.BackButton.show() : sdk.BackButton.hide();
+      }
+      if (froxy && sdk.isVersionAtLeast?.('6.9')) {
+        sdk.setHeaderColor?.('#151515');
+        sdk.setBackgroundColor?.('#151515');
+        if (sdk.isVersionAtLeast('7.10')) sdk.setBottomBarColor?.('#151515');
+      }
       const update = () => applyViewport({ height: sdk.viewportStableHeight, fullscreen: sdk.isFullscreen,
         safeArea: sdk.safeAreaInset, contentSafeArea: sdk.contentSafeAreaInset });
       for (const event of ['viewportChanged', 'fullscreenChanged', 'safeAreaChanged', 'contentSafeAreaChanged']) {
@@ -79,11 +93,18 @@ export function initTelegram() {
         expand: () => sdk.expand(), enter: () => sdk.requestFullscreen?.(), exit: () => sdk.exitFullscreen?.(),
       });
     } else {
-      const post = eventType => {
-        if (typeof proxy?.postEvent === 'function') proxy.postEvent(eventType, '{}');
-        else if (legacy) window.external.notify(JSON.stringify({ eventType, eventData: {} }));
-        else if (webOrigin) window.parent.postMessage(JSON.stringify({ eventType, eventData: {} }), webOrigin);
+      const post = (eventType, eventData = {}) => {
+        if (typeof proxy?.postEvent === 'function') proxy.postEvent(eventType, JSON.stringify(eventData));
+        else if (legacy) window.external.notify(JSON.stringify({ eventType, eventData }));
+        else if (webOrigin) window.parent.postMessage(JSON.stringify({ eventType, eventData }), webOrigin);
       };
+      const [major, minor = 0] = (launch.get('tgWebAppVersion') || '0').split('.').map(Number);
+      if (froxy && (major > 6 || (major === 6 && minor >= 1))) {
+        showNativeBack = visible => post('web_app_setup_back_button', { is_visible: visible });
+        post('web_app_set_background_color', { color: '#151515' });
+        if (major > 6 || minor >= 9) post('web_app_set_header_color', { color: '#151515' });
+        if (major > 7 || (major === 7 && minor >= 10)) post('web_app_set_bottom_bar_color', { color: '#151515' });
+      }
       const geometry = { fullscreen: launch.has('tgWebAppFullscreen') ? launch.get('tgWebAppFullscreen') === '1' : undefined };
       applyViewport(geometry);
       listenForGeometry(webOrigin, geometry);
@@ -100,6 +121,17 @@ export function initTelegram() {
     return true;
   } catch { return false; }
 }
-export function setTelegramBack() { return false; }
+export function setTelegramBack(visible, onBack) {
+  if (!showNativeBack) return false;
+  backAction = visible ? onBack : undefined;
+  try {
+    showNativeBack(visible);
+    document.documentElement.dataset.telegram = 'true';
+    return true;
+  } catch {
+    delete document.documentElement.dataset.telegram;
+    return false;
+  }
+}
 export function openExternalLink() { return false; }
 export function telegramInitData() { return ''; }

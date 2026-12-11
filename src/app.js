@@ -1,13 +1,14 @@
-import { mountBilling } from './billing.js?v=8b648beac75a';
-import { plans, formatNumber } from './pricing.js?v=8b648beac75a';
-import { mountProfile } from './profile.js?v=8b648beac75a';
-import { renderSetup } from './setup.js?v=8b648beac75a';
-import * as accountSource from './store.js?v=8b648beac75a';
-import { config, applyPublicConfig } from './config.js?v=8b648beac75a';
-import { acceptTerms, hasConsent, renderEntry } from './entry.js?v=8b648beac75a';
-import { initTelegram, openExternalLink, setTelegramBack, telegramInitData } from './telegram.js?v=8b648beac75a';
-import { createAmbient } from './ambient.js?v=8b648beac75a';
-import { createHomeVideo } from './home-video.js?v=8b648beac75a';
+import { mountBilling } from './billing.js?v=901f551c279e';
+import { plans, formatNumber } from './pricing.js?v=901f551c279e';
+import { mountProfile } from './profile.js?v=901f551c279e';
+import { renderSetup } from './setup.js?v=901f551c279e';
+import * as accountSource from './store.js?v=901f551c279e';
+import { config, applyPublicConfig } from './config.js?v=901f551c279e';
+import { acceptTerms, hasConsent, renderEntry } from './entry.js?v=901f551c279e';
+import { initTelegram, openExternalLink, setTelegramBack, telegramInitData } from './telegram.js?v=901f551c279e';
+import { createAmbient } from './ambient.js?v=901f551c279e';
+import { createHomeVideo } from './home-video.js?v=901f551c279e';
+import { froxy, brandName, brandLogo, froxyArt } from './brand.js?v=901f551c279e';
 
 const { api, isActive, scenarios } = accountSource;
 const shell = document.querySelector('#app');
@@ -16,13 +17,19 @@ const navigation = document.querySelector('#navigation');
 const backButton = document.querySelector('#back');
 const toastBox = document.querySelector('#toast');
 const backdrop = document.querySelector('#ambient');
-const ambient = createAmbient(backdrop);
+let ambient;
+function setAmbient(active) {
+  if (active && !ambient && backdrop) ambient = createAmbient(backdrop);
+  ambient?.setActive(active);
+}
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const homeArt = document.querySelector('.home-art');
-const homeVideo = createHomeVideo(homeArt, reducedMotion);
+const homeVideo = homeArt && createHomeVideo(homeArt, reducedMotion);
 const noticePeriod = 7 * 86400000;
 
-const tabs = [
+const tabs = froxy ? [
+  ['home', 'Главная'], ['setup', 'Подключение'], ['profile', 'Подписки'], ['support', 'Поддержка'],
+] : [
   ['home', 'Главная', '<path d="M2.4 10.1 12 1.6l9.6 8.5v10.6c0 .7-.5 1.2-1.2 1.2H3.6c-.7 0-1.2-.5-1.2-1.2zM7 16.8v1.5h10v-1.5z"/>'],
   ['setup', 'Подключение', '<path d="m12 1.6 9.3 5.3v10.2L12 22.5l-9.3-5.4V6.9zm0 4.7a5.7 5.7 0 1 0 0 11.4 5.7 5.7 0 0 0 0-11.4zm0 1.9a3.8 3.8 0 1 1 0 7.6 3.8 3.8 0 0 1 0-7.6z"/>'],
   ['support', 'Поддержка', '<path d="M2.5 10.7a9.5 9.5 0 0 1 19 0v7.1h-3.3a3 3 0 0 1-3-3v-1.9a3 3 0 0 1 3-3h1.4a7.7 7.7 0 0 0-15.2 0h1.3a3 3 0 0 1 3 3v1.9a3 3 0 0 1-2.4 2.9c.4 1.1 1.6 1.6 3.7 1.7a2.1 2.1 0 1 1-.2 1.5c-3.2-.1-5.1-1.3-5.4-3.1H2.5z"/>'],
@@ -146,6 +153,8 @@ async function copy(value, message = 'Скопировано') {
 
 function activeTab(route) {
   if (tabRoutes.has(route)) return route;
+  if (froxy && (billingRoutes.has(route) || route === 'referral' || route === 'history')) return 'profile';
+  if (froxy && route === 'setup/devices') return 'support';
   if (route === 'purchase' || route.startsWith('purchase/') || route === 'promo' || route.startsWith('guide/') || route === 'setup/devices') return 'setup';
   return ['support-chat', 'faq'].includes(route) ? 'support' : 'profile';
 }
@@ -156,7 +165,9 @@ for (const [route, label, icon] of tabs) {
   link.href = urlFor(route).pathname + urlFor(route).search;
   link.dataset.route = route;
   // All icon paths and labels are constants owned by this module.
-  link.innerHTML = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">' + icon + '</svg><span></span>';
+  const glyph = froxy ? '<i class="nav-glyph" aria-hidden="true"></i>' :
+    '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">' + icon + '</svg>';
+  link.innerHTML = glyph + '<span></span>';
   link.lastElementChild.textContent = label;
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -171,21 +182,21 @@ function renderHome(subscription, expiring) {
   screen.className = 'home-screen';
   screen.innerHTML = `
     <header>
-      <h1 class="home-heading"><img class="brand-mark" src="./assets/fast.svg" width="286" height="56" alt="FAST"></h1>
-      <p class="home-tagline">Сервис обхода блокировок</p>
+      <h1 class="home-heading"><img class="brand-mark" src="${brandLogo}" alt="${brandName} VPN"></h1>
+      ${froxy ? '' : '<p class="home-tagline">Сервис обхода блокировок</p>'}
     </header>
     <div class="home-middle"></div>
     <div class="home-actions">
-      <a class="home-button glass" data-connect><strong>Подключиться к VPN</strong>
-        <img src="./assets/connection.svg" width="22" height="22" alt="">
+      <a class="home-button glass" data-connect><strong>${froxy ? 'Подключение' : 'Подключиться к VPN'}</strong>
+        ${froxy ? '<i class="action-icon action-plug" aria-hidden="true"></i>' : '<img src="./assets/connection.svg" width="22" height="22" alt="">'}
       </a>
-      <button class="home-button light-button" type="button" data-go="purchase"><strong>${subscription ? 'Продлить подписку' : 'Оплатить подписку'}</strong><span class="home-price">от ${formatNumber.format(plans[0].amount)} ₽</span></button>
+      <button class="home-button light-button" type="button" data-go="purchase"><strong>${subscription && !froxy ? 'Продлить подписку' : 'Оплатить подписку'}</strong><span class="home-price">от ${formatNumber.format(plans[0].amount)}₽</span></button>
     </div>`;
   const middle = screen.querySelector('.home-middle');
   const title = document.createElement('p');
   title.className = 'home-status';
   title.textContent = subscription ? (expiring ? 'Подписка скоро' : 'Подписка активна') : 'Подписка неактивна';
-  if (expiring) title.append(document.createElement('br'), 'закончится');
+  if (expiring) title.append(froxy ? ' ' : document.createElement('br'), 'закончится');
   middle.append(title);
   if (subscription) {
     const date = document.createElement('p');
@@ -198,10 +209,17 @@ function renderHome(subscription, expiring) {
   promo.type = 'button';
   promo.textContent = 'Ввести промокод';
   promo.onclick = () => navigate('promo');
-  middle.append(promo);
+  if (!froxy || !subscription) middle.append(promo);
+  if (froxy && subscription && !expiring) {
+    middle.replaceChildren(froxyArt('planet'));
+    middle.setAttribute('aria-label', 'Подписка активна до ' + dateFormat.format(new Date(subscription.expires)));
+  }
   const connect = screen.querySelector('[data-connect]');
   connect.href = subscription ? 'happ://connect' : urlFor('purchase');
   connect.addEventListener('click', event => {
+    if (froxy && (!isActive(account?.subscription) || !account.subscriptionUrl)) {
+      event.preventDefault(); navigate('setup'); return;
+    }
     if (!isActive(account?.subscription)) {
       event.preventDefault();
       navigate('purchase');
@@ -251,7 +269,7 @@ function swapPage(mount, animate) {
 }
 
 function syncHomeVideo() {
-  homeVideo.setScene(currentRoute === 'home' ? homeArt.dataset.artwork : null);
+  homeVideo?.setScene(currentRoute === 'home' ? homeArt.dataset.artwork : null);
 }
 
 function subscriptionPhase(subscription, now = Date.now()) {
@@ -275,14 +293,21 @@ function render(route, moveFocus = false) {
   const showRenewal = !active || expiring;
   shell.dataset.expiring = String(expiring);
   shell.dataset.scene = route === 'home' ? (showRenewal ? 'member' : 'home') : 'metal';
-  if (route === 'home') homeArt.dataset.artwork = showRenewal ? 'renewal' : 'speedometer';
+  if (homeArt && route === 'home') homeArt.dataset.artwork = showRenewal ? 'renewal' : 'speedometer';
   syncHomeVideo();
-  ambient.setActive(route !== 'home');
+  if (route !== 'home') homeVideo?.prepare(showRenewal ? 'renewal' : 'speedometer');
+  setAmbient(route !== 'home');
   if (switching) routeWave(route);
   const ctx = {
     go: navigate, navigate, replace: target => navigate(target, true), back, toast, copy,
     user, accountId, state, subscriptionUrl: active ? account.subscriptionUrl : null,
     preferredPaymentMethod: accountSource.getPreferredMethod?.(),
+    paymentCards: accountSource.renderPaymentCards,
+    spendReferral: scenarios?.spendReferral && (async () => {
+      setAccount(await scenarios.spendReferral());
+      render('referral');
+      toast('Пробная подписка продлена на месяц');
+    }),
     checkout: scenarios?.checkout ? async plan => {
       const updated = await scenarios.checkout(plan);
       if (user?.id !== accountId || String(updated.user.id) !== accountId) throw new Error('Профиль изменился. Откройте тариф заново.');
@@ -315,7 +340,7 @@ function render(route, moveFocus = false) {
     view.scrollTop = 0;
     if (moveFocus) view.focus({ preventScroll: true });
     const title = view.querySelector('h1')?.textContent?.trim().replace(/\s+/g, ' ');
-    document.title = title ? title + ' · FAST VPN' : 'FAST VPN';
+    document.title = title ? title + ' · ' + brandName + ' VPN' : brandName + ' VPN';
   }, switching);
 
   const tab = activeTab(route);
@@ -327,7 +352,7 @@ function render(route, moveFocus = false) {
   const canPop = (history.state?.fastDepth || 0) > 0;
   const atLanding = route === landingRoute && !canPop;
   backButton.hidden = atLanding || tabRoutes.has(route) || detailRoutes.has(route);
-  setTelegramBack(!atLanding && (route !== 'home' || canPop));
+  setTelegramBack(!atLanding && (route !== 'home' || canPop), back);
   if (active) {
     const boundary = expiring ? remaining : remaining - noticePeriod;
     refreshTimer = setTimeout(() => render(currentRoute), Math.min(2147483647, boundary + 20));
@@ -336,6 +361,7 @@ function render(route, moveFocus = false) {
 
 // Coordinates stay in the backdrop's space, including in Telegram's shorter sheet.
 function backdropPoint(clientX, clientY) {
+  if (!backdrop) return null;
   const bounds = backdrop.getBoundingClientRect();
   if (!bounds.width || !bounds.height) return null;
   return {
@@ -356,7 +382,7 @@ function visibleBackPoint() {
 function waveAt(clientX, clientY, strength) {
   if (currentRoute === 'home' || reducedMotion.matches || document.hidden) return;
   const point = backdropPoint(clientX, clientY);
-  if (point) ambient.impulse(point.x, point.y, strength);
+  if (point) ambient?.impulse(point.x, point.y, strength);
 }
 
 const origins = new WeakMap();
@@ -369,7 +395,7 @@ function routeWave(route) {
   const origin = clickInProgress || pendingBack || recent || controlCenter(navigation.querySelector('[data-route="' + activeTab(route) + '"]'));
   if (clickInProgress) clickInProgress.routed = true;
   pendingBack = lastActivation = null;
-  if (route !== 'home' && !reducedMotion.matches && !document.hidden) ambient.transition(origin?.x ?? .5, origin?.y ?? .5);
+  if (route !== 'home' && !reducedMotion.matches && !document.hidden) ambient?.transition(origin?.x ?? .5, origin?.y ?? .5);
 }
 
 shell.addEventListener('click', event => {
@@ -389,8 +415,8 @@ shell.addEventListener('click', event => {
   if (!origin) return;
   clickInProgress = null;
   if (currentRoute === 'home' || reducedMotion.matches || document.hidden) return;
-  ambient.impulse(origin.x, origin.y, origin.routed || event.target.closest('nav') ? 1 : .82);
-  if (!origin.routed && pendingBack !== origin) ambient.transition(origin.x, origin.y, .64);
+  ambient?.impulse(origin.x, origin.y, origin.routed || event.target.closest('nav') ? 1 : .82);
+  if (!origin.routed && pendingBack !== origin) ambient?.transition(origin.x, origin.y, .64);
 });
 
 view.addEventListener('input', event => {
@@ -426,7 +452,7 @@ window.addEventListener('popstate', () => {
   pendingBack = null;
 });
 // Browser Back can restore a whole document without rerunning the router.
-window.addEventListener('pagehide', () => homeVideo.setScene(null));
+window.addEventListener('pagehide', () => homeVideo?.setScene(null));
 window.addEventListener('pageshow', event => {
   if (event.persisted && currentRoute) {
     render(currentRoute);
@@ -438,7 +464,7 @@ window.addEventListener('focus', refreshAccount);
 if (!Number.isInteger(history.state?.fastDepth)) {
   history.replaceState({ ...history.state, fastDepth: 0 }, '');
 }
-ambient.setActive(true);
+if (froxy) setAmbient(true);
 renderEntry(view, { loading: true });
 let telegramLaunch = false;
 let telegramUser = null;
@@ -454,13 +480,13 @@ async function openAccount(data) {
   landingRoute = isActive(data.subscription) ? 'home' : 'purchase';
   const route = routeFromUrl(landingRoute);
   history.replaceState({ ...history.state, fastDepth: 0 }, '', urlFor(route));
-  if (route === 'home' && shell.hasAttribute('data-entry')) {
+  if (homeVideo && route === 'home' && shell.hasAttribute('data-entry')) {
     const revision = accountRevision;
     const art = subscriptionPhase(account.subscription) === 'active' ? 'speedometer' : 'renewal';
     // Keep the entry visible until the still is decoded. A stalled resource
     // falls back to the scene colours; the interactive screen always opens.
     let timer;
-    await Promise.race([homeVideo.prepare(art), new Promise(resolve => { timer = setTimeout(resolve, 850); })]);
+    await Promise.race([homeVideo?.prepare(art), new Promise(resolve => { timer = setTimeout(resolve, 850); })]);
     clearTimeout(timer);
     if (revision !== accountRevision) return;
     shell.dataset.homeArrival = '';
@@ -496,18 +522,17 @@ async function loadConfig() {
 async function login() {
   if (!configReady) {
     await loadConfig();
-    showSignIn('Ознакомьтесь с условиями и подтвердите вход.');
-    return;
+    if (froxy) { showSignIn('Ознакомьтесь с условиями и подтвердите вход.'); return; }
   }
   const initData = telegramInitData();
   if (!initData) {
-    if (!telegramLaunch && config.telegramAppUrl) { location.assign(config.telegramAppUrl); return; }
-    throw new Error('Для входа откройте приложение из чата с ботом FAST в Telegram.');
+    if (!telegramLaunch && (config.telegramAppUrl || !froxy)) { location.assign(config.telegramAppUrl || 'https://t.me/vpnfst_bot?startapp'); return; }
+    throw new Error('Для входа откройте приложение из чата с ботом ' + brandName + ' в Telegram.');
   }
   let data;
-  try { data = await api('session', { initData, offerVersion: config.offerVersion }); }
+  try { data = await api('session', froxy ? { initData, offerVersion: config.offerVersion } : { initData }); }
   catch (error) {
-    if (error.status === 400) {
+    if (froxy && error.status === 400) {
       const previousVersion = config.offerVersion;
       await loadConfig();
       if (previousVersion !== config.offerVersion) {
@@ -517,7 +542,7 @@ async function login() {
     }
     throw error;
   }
-  acceptTerms(data.user);
+  if (froxy) acceptTerms(data.user);
   return openAccount(data);
 }
 
@@ -534,13 +559,13 @@ function showSignIn(message = '', subscription) {
   delete shell.dataset.homeArrival;
   shell.dataset.scene = 'metal';
   navigation.hidden = backButton.hidden = true;
-  homeVideo.setScene(null);
+  homeVideo?.setScene(null);
   if (subscription === undefined || isActive(subscription)) {
-    homeVideo.prepare(subscriptionPhase(subscription) === 'active' ? 'speedometer' : 'renewal');
+    homeVideo?.prepare(subscriptionPhase(subscription) === 'active' ? 'speedometer' : 'renewal');
   }
-  ambient.setActive(true);
+  setAmbient(true);
   setTelegramBack(false);
-  document.title = 'Вход · FAST VPN';
+  document.title = 'Вход · ' + brandName + ' VPN';
   renderEntry(view, { message, onLogin: scenarios?.enter || login });
 }
 
@@ -549,13 +574,13 @@ async function start() {
     loadConfig(),
     initTelegram({ onBack: back, onLaunch: value => { telegramLaunch = value; }, onUser: value => { telegramUser = value; } }),
   ]);
-  if (configReady && telegramInitData() && telegramUser && hasConsent(telegramUser)) {
+  if (configReady && telegramInitData() && (!froxy || (telegramUser && hasConsent(telegramUser)))) {
     try { await login(); return; }
     catch (error) {
       if (error.status === 401) {
         try {
           const existing = await api('account');
-          if (String(existing.user.id) === telegramUser.id) { openAccount(existing); return; }
+          if (String(existing.user.id) === telegramUser?.id) { openAccount(existing); return; }
         } catch { /* A fresh Telegram launch is required after session expiry. */ }
       }
       showSignIn(error.message);
@@ -565,10 +590,10 @@ async function start() {
   if (configReady && !telegramLaunch) {
     try {
       const data = await api('account');
-      if (hasConsent(data.user)) { openAccount(data); return; }
+      if (!froxy || hasConsent(data.user)) { openAccount(data); return; }
     } catch { /* Without an authenticated session the public entry screen is available. */ }
   }
-  showSignIn();
+  showSignIn(!froxy && telegramLaunch ? 'Не удалось войти. Откройте FAST заново из Telegram.' : '');
 }
 if (scenarios) scenarios.start({ openAccount, showSignIn });
 else start();

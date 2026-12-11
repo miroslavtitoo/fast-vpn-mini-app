@@ -195,7 +195,7 @@ export function createAmbient(canvas) {
 
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const economical = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
-  const interval = 1000 / (economical ? 30 : 60);
+  const interval = 1000 / 60;
   let active = false, disposed = false, unavailable = false;
   let rows = [], frame = 0, last = null, nextPaint = 0, seconds = 0;
   let resolution = 1, expensiveFrames = 0, lastVsync = null;
@@ -203,7 +203,8 @@ export function createAmbient(canvas) {
   let displacement, velocity, aspect = 1;
   let lastTap = -Infinity, wakeUntil = 0, pendingTap = null;
   const crossings = [];
-  let driftLayer, rippleLayer, rippleAnimation;
+  let driftLayer;
+  const waveLayers = [];
   const panel = canvas.closest('.app');
   let lastLayerWave = -Infinity;
 
@@ -227,24 +228,29 @@ export function createAmbient(canvas) {
   function useCompositedLight() {
     if (!panel || !canvas.parentElement || driftLayer) return;
     driftLayer = lightSprite('ambient-drift', [[0, '#7534f26b'], [1, '#7534f200']]);
-    rippleLayer = lightSprite('ambient-ripple', [[0, '#7534f200'], [.34, '#7534f200'], [.57, '#7534f280'], [1, '#7534f200']]);
-    canvas.parentElement.append(driftLayer, rippleLayer);
+    canvas.parentElement.append(driftLayer);
+    for (let i = 0; i < 3; i++) {
+      const layer = lightSprite('ambient-ripple', [[0, '#7534f200'], [.34, '#7534f200'], [.57, '#7534f280'], [1, '#7534f200']]);
+      canvas.parentElement.append(layer);
+      waveLayers.push(layer);
+    }
     panel.classList.add('ambient-lite');
     resume();
   }
 
   function lightWave(x, y, strength) {
     const now = performance.now();
-    if (now - lastLayerWave < 75 || !rippleLayer.animate) return;
+    if (now - lastLayerWave < 75) return;
+    const rippleLayer = waveLayers.find(layer => !layer.getAnimations().length);
+    if (!rippleLayer) return;
     lastLayerWave = now;
-    rippleAnimation?.cancel();
     rippleLayer.style.left = 100 * Math.max(0, Math.min(1, x)) + '%';
     rippleLayer.style.top = 100 * Math.max(0, Math.min(1, y)) + '%';
-    rippleAnimation = rippleLayer.animate([
+    rippleLayer.animate([
       { transform: 'translate(-50%, -50%) scale(.12)', opacity: 0 },
-      { opacity: Math.min(.95, strength), offset: .19 },
+      { opacity: .75 * strength, offset: .25 },
       { transform: 'translate(-50%, -50%) scale(1.7)', opacity: 0 },
-    ], { duration: 1350, easing: 'cubic-bezier(.15,.55,.3,1)' });
+    ], { duration: 1280, easing: 'cubic-bezier(.22,.62,.34,1)' });
   }
 
   function layout() {
@@ -364,7 +370,9 @@ export function createAmbient(canvas) {
           const age = seconds - crossing.start - crossing.delay[cell];
           const sample = Math.floor(age * rippleHz);
           if (sample < 0 || sample >= ripple.length) continue;
-          const value = crossing.strength * ripple[sample] / (1 + crossing.delay[cell]);
+          const mix = age * rippleHz - sample;
+          const amplitude = ripple[sample] + ((ripple[sample + 1] ?? 0) - ripple[sample]) * mix;
+          const value = crossing.strength * amplitude / (1 + crossing.delay[cell]);
           crest += value;
           sweep += (u - crossing.x) * value;
         }
@@ -401,7 +409,7 @@ export function createAmbient(canvas) {
     lastVsync = now;
     if (last !== null && now + .8 < nextPaint) return;
     const started = performance.now();
-    const elapsed = last !== null && !motion.matches ? Math.min((now - last) / 1000, .25) : 0;
+    const elapsed = last !== null && !motion.matches ? Math.min((now - last) / 1000, .06) : 0;
     seconds += elapsed;
     stepWake(now, elapsed);
     nextPaint = (last === null || now - nextPaint >= interval ? now : nextPaint) + interval;
@@ -428,7 +436,7 @@ export function createAmbient(canvas) {
     if (driftLayer) {
       const paused = disposed || !active || document.hidden || motion.matches;
       driftLayer.style.animationPlayState = paused ? 'paused' : 'running';
-      if (paused) rippleAnimation?.cancel();
+      if (paused) for (const layer of waveLayers) for (const animation of layer.getAnimations()) animation.cancel();
       return;
     }
     last = lastVsync = null;
@@ -476,7 +484,7 @@ export function createAmbient(canvas) {
       if (!active || disposed || unavailable || document.hidden || motion.matches ||
           !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(strength) || strength <= 0) return;
       const now = performance.now(), gap = now - lastTap;
-      if (rippleLayer) { lightWave(x, y, strength); return; }
+      if (driftLayer) { lightWave(x, y, strength); return; }
       if (gap < 140) return;
       // Repeated taps share a fixed-size field, with a short recovery time so
       // rapid pointer events cannot accumulate an abrupt highlight.
@@ -493,7 +501,7 @@ export function createAmbient(canvas) {
       x = Math.max(0, Math.min(1, x));
       y = Math.max(0, Math.min(1, y));
       strength = Math.min(1, strength);
-      if (rippleLayer) { lightWave(x, y, strength); return; }
+      if (driftLayer) { lightWave(x, y, strength); return; }
       const previous = crossings[crossings.length - 1];
       if (previous && seconds - previous.start < .16) {
         if (Math.abs(x - previous.x) + Math.abs(y - previous.y) < .045) {
@@ -508,8 +516,7 @@ export function createAmbient(canvas) {
     destroy() {
       disposed = true;
       cancel();
-      rippleAnimation?.cancel();
-      rippleLayer?.remove();
+      for (const layer of waveLayers) layer.remove();
       driftLayer?.remove();
       panel?.classList.remove('ambient-lite');
       observer?.disconnect();

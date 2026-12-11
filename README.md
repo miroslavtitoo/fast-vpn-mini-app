@@ -11,6 +11,6 @@
 1. Создайте бота командой /newbot у [@BotFather](https://t.me/BotFather) или выберите существующего командой /mybots.
 2. В Bot Settings → Configure Mini App → Enable Mini App вставьте https://miroslavtitoo.github.io/fast-vpn-mini-app/?page=welcome&controls=0.
 3. Кнопка Open в списке чатов использует адрес Main Mini App. Для кнопки в личном чате используйте /setmenubutton. Укажите того же бота, название «Открыть FAST» и тот же адрес.
-4. Откройте чат со своим ботом и нажмите кнопку запуска.
+4. Выберите обычный развёрнутый режим (Expanded / Fullsize) в настройках Main Mini App. Откройте чат и нажмите кнопку запуска. Telegram может показать системное подтверждение при первом открытии. Затем FAST сразу покажет тарифы или главную в зависимости от срока подписки.
 
 [Шаблон оферты](https://miroslavtitoo.github.io/fast-vpn-mini-app/offer/) · [Архив сборки](https://github.com/miroslavtitoo/fast-vpn-mini-app/releases/latest)

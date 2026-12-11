@@ -1,6 +1,7 @@
-import { config } from './config.js?v=8b648beac75a';
+import { brandLogo, brandName, froxy } from './brand.js?v=901f551c279e';
+import { config } from './config.js?v=901f551c279e';
 
-const consentKey = user => 'fast-vpn:terms:v2:' + user.id;
+const consentKey = user => brandName.toLowerCase() + '-vpn:terms:v2:' + user.id;
 const edition = () => config.offerVersion + '|' + config.offerUrl;
 
 export function hasConsent(user) {
@@ -23,7 +24,29 @@ export function acceptTerms(user) {
 export function renderEntry(view, { loading = false, onLogin, message = '' } = {}) {
   const screen = document.createElement('section');
   screen.className = 'entry-screen';
-  screen.innerHTML = '<header><img class="brand-mark" src="./assets/fast.svg" width="286" height="56" alt="FAST"><h1>Вход в профиль</h1><p class="entry-intro"></p></header>';
+  if (!froxy) {
+    screen.classList.add('launch-screen');
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = loading ? 'Открываем FAST…' : (message || 'Откройте FAST через Telegram.');
+    screen.append(status);
+    if (!loading) {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'entry-submit light-button';
+      retry.textContent = message ? 'Повторить' : 'Открыть в Telegram';
+      retry.onclick = async () => {
+        retry.disabled = true;
+        try { await onLogin(); } catch (error) { status.textContent = error.message; }
+        finally { retry.disabled = false; }
+      };
+      screen.append(retry);
+    }
+    view.replaceChildren(screen);
+    view.dataset.route = loading ? 'loading' : 'launch-help';
+    return;
+  }
+  screen.innerHTML = `<header><img class="brand-mark" src="${brandLogo}" alt="${brandName} VPN"><h1>Вход в профиль</h1><p class="entry-intro"></p></header>`;
   const intro = screen.querySelector('.entry-intro');
   intro.textContent = loading ? 'Загрузка…' : 'Подписка и подключение в вашем Telegram.';
   if (!loading) {

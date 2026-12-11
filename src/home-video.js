@@ -41,8 +41,10 @@ export function createHomeVideo(art, reducedMotion) {
     };
     // On WebKit "playing" can precede the first presented frame.
     const onPlaying = () => {
-      if (typeof element.requestVideoFrameCallback === 'function') element.requestVideoFrameCallback(showFrame);
-      else showFrame();
+      const current = request;
+      const present = () => { if (current === request) showFrame(); };
+      if (typeof element.requestVideoFrameCallback === 'function') element.requestVideoFrameCallback(present);
+      else requestAnimationFrame(present);
     };
     element.addEventListener('playing', onPlaying);
     element.addEventListener('seeked', onPlaying);

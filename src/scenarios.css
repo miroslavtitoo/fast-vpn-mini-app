@@ -13,6 +13,7 @@
 #scenarios form { gap: 15px; }
 #scenarios header { display: flex; align-items: center; justify-content: space-between; }
 #scenarios h2, #scenarios p { margin: 0; }
+#scenarios h2:focus { outline: none; }
 #scenarios h2 { font: 600 22px/1.2 var(--font-body); }
 #scenarios label { font-weight: 500; }
 #scenarios select { width: 100%; min-height: 44px; padding: 8px; border: 1px solid #62656e; border-radius: 9px; background: #111216; font-size: 16px; }

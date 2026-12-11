@@ -1,18 +1,27 @@
 // This module replaces the network account adapter only in the static build.
-import { installMenu } from './scenarios.js?v=8b648beac75a';
-import { previewScope } from './telegram.js?v=8b648beac75a';
-import { plans, planPrice } from '../src/pricing.js?v=8b648beac75a';
-export { getPreferredMethod, mountPreviewMethods } from './methods.js?v=8b648beac75a';
+import { installMenu } from './scenarios.js?v=901f551c279e';
+import { previewScope } from './telegram.js?v=901f551c279e';
+import { plans, planPrice } from '../src/pricing.js?v=901f551c279e';
+import { froxy, brandName } from './brand.js?v=901f551c279e';
+export { getPreferredMethod, mountPreviewMethods, renderPaymentCards } from './methods.js?v=901f551c279e';
 
 const day = 86400000;
 const initial = new URLSearchParams(location.search);
 const preset = ['active', 'expiring', 'inactive'].includes(initial.get('state')) ? initial.get('state') : null;
-let storageKey = !preset && previewScope ? 'fast-vpn:pages:v1:' + previewScope : null;
-const profile = Object.freeze({ id: 10001, name: 'Пользователь', photo: null });
+let storageKey = !preset && previewScope ? brandName.toLowerCase() + '-vpn:pages:v1:' + previewScope : null;
+const profile = Object.freeze(froxy ? { id: 3246436, name: 'Александр', photo: './assets/froxy/avatar.webp' } : { id: 10001, name: 'Пользователь', photo: null });
 const emptyAccount = { user: profile, subscription: null, subscriptionUrl: null, payments: [] };
 function model() {
   const days = preset === 'active' ? 30 : preset === 'expiring' ? 3 : 0;
-  return { ...emptyAccount, subscription: days ? { devices: 3, expires: new Date(Date.now() + days * day).toISOString() } : null };
+  const sample = froxy && preset === 'active' ? {
+    referral: { count: 22, balance: 1399 },
+    payments: ['card', 'sbp', 'crypto'].map((method, index) => ({
+      id: 'example-' + method, method, kind: 'preview', months: index ? 1 : 6,
+      devices: 3, amount: index ? 299 : 1299, methodLabel: ['2121', 'СБП Альфа-банк', 'Tsad...nj3y'][index],
+      createdAt: index ? '2026-03-22T12:00:00Z' : '2026-04-22T12:00:00Z',
+    })),
+  } : {};
+  return { ...emptyAccount, ...sample, subscription: days ? { devices: 3, expires: new Date(Date.now() + days * day).toISOString() } : null };
 }
 let account = model();
 let openAccount;
@@ -87,6 +96,14 @@ function checkout(selection) {
 }
 
 export const scenarios = {
+  async spendReferral() {
+    const cost = plans[0].amount;
+    if (!froxy || preset !== 'active' || !(account.referral?.balance >= cost)) throw new Error('Недостаточно начислений.');
+    const start = isActive(account.subscription) ? Date.parse(account.subscription.expires) : Date.now();
+    account = { ...account, referral: { ...account.referral, balance: account.referral.balance - cost },
+      subscription: { devices: account.subscription?.devices ?? 3, expires: addCalendarMonths(start, 1) } };
+    return account;
+  },
   async checkout(selection) { return updateSaved(() => checkout(selection)); },
   start(actions) {
     openAccount = actions.openAccount;
@@ -94,7 +111,7 @@ export const scenarios = {
     if (initial.get('controls') !== '0') installMenu(() => !isActive(account.subscription) ? 'inactive' :
       Date.parse(account.subscription.expires) <= Date.now() + 7 * day ? 'expiring' : 'active');
     const page = initial.get('page');
-    if (page === 'welcome' || (!page && !preset)) actions.showSignIn('', account.subscription);
+    if (froxy && (page === 'welcome' || (!page && !preset))) actions.showSignIn('', account.subscription);
     else openAccount(account);
   },
   enter() {
@@ -104,7 +121,7 @@ export const scenarios = {
 export async function api(path, body) {
   if (path === 'account') return restore();
   if (path === 'redeem') {
-    if (body?.code?.trim().toUpperCase() !== 'FAST30') throw new Error('Для просмотра этого сценария введите FAST30.');
+    if (body?.code?.trim().toUpperCase() !== brandName + '30') throw new Error('Для просмотра этого сценария введите ' + brandName + '30.');
     return updateSaved(() => {
       const active = isActive(account.subscription);
       account = {
